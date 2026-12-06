@@ -152,8 +152,8 @@ instructions.
 - **Inspectable AI:** debug overlays / decision logs behind a flag.
 - **Performance:** budget AI cost per player per tick; profile before optimising.
 
-> **Tech stack is not fixed.** If unspecified, **ask the human** before
-> choosing, then record it in Project Facts.
+> **Tech stack:** Godot 4.7.2 with strictly typed GDScript (recorded in
+> `## 11. Project Facts` and [0001 Stack and Architecture Foundation](docs/specs/0001-stack-and-architecture/index.md)).
 
 ---
 
@@ -184,6 +184,9 @@ Every change is **verified, not assumed**.
 - Small single-purpose modules, clear names, comments explain *why*.
 - No magic numbers, dead code, or speculative abstractions.
 - Propose edits to this file when decisions change; the human approves.
+- GDScript style: tabs for indentation, `snake_case` for files/functions/variables, `PascalCase` for `class_name`, `SCREAMING_SNAKE_CASE` for constants, leading underscore for private members, `##` for doc comments.
+- Static typing: `untyped_declaration=2` (error) and inferred/unsafe/discarded return warnings enabled in `project.godot`; prefer explicit `: Type` annotations.
+- Layer boundaries: `src/sim/` steps at 30 Hz sim and 10 Hz AI via `MatchRunner.step_tick()` and `MatchRng` streams, with zero `_process`, `_physics_process`, `Node2D`, `Control`, or `addons/` references.
 
 ## 11. Project Facts (human-maintained; agents read, don't invent)
 
@@ -193,8 +196,20 @@ Every change is **verified, not assumed**.
   - Import global script classes: `& $godot --headless --path . --import`
   - Headless boot check: `& $godot --headless --path . --quit-after 3`
   - Headless GUT tests: `& $godot --headless --path . -s addons/gut/gut_cmdln.gd`
+  - Lint GDScript: `python -m gdtoolkit.linter src tests`
+  - Format check: `python -m gdtoolkit.formatter --check src tests`
+- Tooling and test config: `.gutconfig.json` (`res://tests/`, `test_*.gd`), `test-preferences.json` (GUT), `gdtoolkit` 4.5.0 (`gdlint`, `gdformat`), and local `.git/hooks/pre-commit` hook.
 - Folder structure: `src/sim/` (headless simulation `Node`/`RefCounted`), `src/data/` (JSON schemas/loaders), `src/render/` (`Node2D` pitch/views), `src/ui/` (`Control` screens/HUD), `data/` (JSON configs), `scenes/` (`.tscn`), `tests/` (GUT tests), `addons/` (`godot_ai`, `ziva_agent`, `gut` dev/test only)
 - Decisions log: [0001 Stack and Architecture Foundation](docs/specs/0001-stack-and-architecture/index.md)
+
+## Build approach
+
+Tracer Bullet: vertical slices built end to end through simulation, data, and pitch view, each stage working cleanly.
+
+## Context files
+
+- [src/sim/AGENTS.md](src/sim/AGENTS.md) (headless match simulation loop, RNG streams, and layer boundaries)
+- [tests/AGENTS.md](tests/AGENTS.md) (GUT headless test suite, fixtures, and boundary checks)
 
 ---
 

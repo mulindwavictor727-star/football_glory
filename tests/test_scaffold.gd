@@ -11,10 +11,7 @@ func test_match_rng_is_deterministic_for_same_seed() -> void:
 	for _i in range(5):
 		assert_eq(rng_a.ai.randi(), rng_b.ai.randi(), "AI stream must replay identically")
 		assert_almost_eq(
-			rng_a.ball.randf(),
-			rng_b.ball.randf(),
-			0.00001,
-			"Ball stream must replay identically"
+			rng_a.ball.randf(), rng_b.ball.randf(), 0.00001, "Ball stream must replay identically"
 		)
 		assert_eq(
 			rng_a.events.randi_range(1, 100),
@@ -37,9 +34,10 @@ func test_match_runner_fixed_step_and_ai_cadence() -> void:
 	runner.initialize(99)
 
 	var ai_ticks: Array[int] = []
-	runner.tick_completed.connect(func(tick_index: int, ai_ticked: bool) -> void:
-		if ai_ticked:
-			ai_ticks.append(tick_index)
+	runner.tick_completed.connect(
+		func(tick_index: int, ai_ticked: bool) -> void:
+			if ai_ticked:
+				ai_ticks.append(tick_index)
 	)
 
 	for _i in range(6):
@@ -76,19 +74,23 @@ func test_sim_scripts_have_no_presentation_dependencies() -> void:
 		"func _process",
 		"func _physics_process",
 	]
-	var sim_files: Array[String] = [
-		"res://src/sim/match_rng.gd",
-		"res://src/sim/match_runner.gd",
-	]
-
-	for path in sim_files:
-		var content: String = FileAccess.get_file_as_string(path)
-		assert_false(content.is_empty(), "Expected sim file to exist: %s" % path)
-		for token in forbidden:
-			assert_false(
-				content.contains(token),
-				"Sim file %s must not reference %s" % [path, token]
-			)
+	var directories: Array[String] = ["res://src/sim", "res://src/data"]
+	for directory_path: String in directories:
+		var directory: DirAccess = DirAccess.open(directory_path)
+		assert_not_null(directory, "Expected directory to exist: %s" % directory_path)
+		directory.list_dir_begin()
+		var file_name: String = directory.get_next()
+		while not file_name.is_empty():
+			if file_name.ends_with(".gd"):
+				var path: String = directory_path + "/" + file_name
+				var content: String = FileAccess.get_file_as_string(path)
+				assert_false(content.is_empty(), "Expected script file to exist: %s" % path)
+				for token: String in forbidden:
+					assert_false(
+						content.contains(token), "Script %s must not reference %s" % [path, token]
+					)
+			file_name = directory.get_next()
+		directory.list_dir_end()
 
 
 # covers: AC-2
@@ -151,14 +153,12 @@ func test_main_scene_displays_and_updates_simulation_status() -> void:
 	var runner: MatchRunner = main_scene.get_node("MatchRunner")
 
 	assert_eq(
-		status_label.text,
-		"Football Glory · Scaffold Ready\nSeed: 2026 · Sim Tick: 0 · AI Tick: 0"
+		status_label.text, "Football Glory · Scaffold Ready\nSeed: 2026 · Sim Tick: 0 · AI Tick: 0"
 	)
 
 	for _i in range(3):
 		runner.step_tick()
 
 	assert_eq(
-		status_label.text,
-		"Football Glory · Scaffold Ready\nSeed: 2026 · Sim Tick: 3 · AI Tick: 1"
+		status_label.text, "Football Glory · Scaffold Ready\nSeed: 2026 · Sim Tick: 3 · AI Tick: 1"
 	)

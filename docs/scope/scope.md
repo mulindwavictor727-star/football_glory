@@ -11,9 +11,9 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 
 | # | Feature | Phase | Status |
 |---|---|---|---|
-| 1 | Stack and architecture | Foundation | in-progress |
-| 2 | Coding standards and tooling | Foundation | planned |
-| 3 | Data model and tactical schema | Foundation | planned |
+| 1 | Stack and architecture | Foundation | done |
+| 2 | Coding standards and tooling | Foundation | done |
+| 3 | Data model and tactical schema | Foundation | done |
 | 4 | Design system and UI foundation | Foundation | planned |
 | 5 | Headless match engine and 2D pitch | Slice 1 | planned |
 | 6 | Player perception and Utility AI | Slice 1 | planned |
@@ -27,7 +27,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 
 ## Foundations
 
-### 1. Stack and architecture · in-progress
+### 1. Stack and architecture · done
 Formalize the language choice inside the existing `project.godot` setup, define the boundary between headless simulation and rendering, choose deterministic randomness and testing tools, and scaffold the runnable folder layout.
 **Done when:** the stack spec is recorded in `AGENTS.md`, and an empty decoupled scaffold boots locally and runs a headless test check.
 spec [0001](../specs/0001-stack-and-architecture/index.md) · code in `src/`, `scenes/`, `tests/`
@@ -36,17 +36,27 @@ spec [0001](../specs/0001-stack-and-architecture/index.md) · code in `src/`, `s
 - [x] Verify it: `/check verify stack and architecture`
 - [x] Test it: `/test stack and architecture`
 - [x] Review it (fresh model): `/check review stack and architecture`
-- [ ] Document it: `/document stack and architecture`
+- [x] Document it: `/document stack and architecture`
 
-### 2. Coding standards and tooling
+### 2. Coding standards and tooling · done
 Capture coding conventions, headless verification commands, linting, formatting, and pre commit checks in `AGENTS.md` from the scaffolded project, then install the chosen tooling.
 **Done when:** root `AGENTS.md` reflects the real stack, and lint, format, and automated checks run clean.
-- [ ] Capture conventions and tooling choices: `/audit`
+- [x] Capture conventions and tooling choices: `/audit`
 
-### 3. Data model and tactical schema · needs a decision
+### 3. Data model and tactical schema · done
 Define the core domain entities (clubs, player attributes, personality traits, formation slots, tactical settings, match state, event logs, and local save format) plus built in sample clubs with contrasting playing styles.
 **Done when:** entities, config schemas, and local save structures support match simulation, lineup management, and future career growth without breaking changes.
-- [ ] Design it (spec): `/architect data model and tactical schema`
+spec [0002](../specs/0002-data-model-and-tactical-schema/index.md) · code in `src/data/`, `data/`, `tests/test_data_schema.gd`
+- [x] Design it (spec): `/architect data model and tactical schema`
+- [x] Build it: `/develop data model and tactical schema`
+  - [x] Core `RefCounted` domain value models and serialization (`AC-1`, `AC-2`, `AC-6`, `AC-7`)
+  - [x] Built in `data/` JSON configs and four contrasting sample clubs (`AC-1`, `AC-2`, `AC-3`)
+  - [x] `DataRegistry` strict validation, `MatchConfigBuilder` snapshots, and live `MatchCommand` checks (`AC-1`, `AC-2`, `AC-3`, `AC-5`, `AC-6`, `AC-7`)
+  - [x] Atomic `SaveRepository` persistence in `user://` and headless GUT test suite (`AC-4`, `AC-6`, `AC-7`)
+- [x] Verify it: `/check verify data model and tactical schema`
+- [x] Test it: `/test data model and tactical schema`
+- [x] Review it (fresh model): `/check review data model and tactical schema`
+- [ ] Document it: `/document data model and tactical schema`
 
 ### 4. Design system and UI foundation · needs a decision
 Establish the visual language, scalable UI layout primitives, keyboard shortcuts, distinct kit contrast, and readable player role indicators (drawing from existing `Assets/`) so desktop screens stay crisp and adapt cleanly to mobile later.

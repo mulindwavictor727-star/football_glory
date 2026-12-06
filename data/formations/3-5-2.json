@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "3-5-2",
+  "name": "3-5-2",
+  "slots": [
+    {"slot_index": 0, "position_code": "GK", "anchor": {"x": 0.05, "y": 0.50}, "default_role_id": "gk", "allowed_duties": ["defend"]},
+    {"slot_index": 1, "position_code": "CB", "anchor": {"x": 0.24, "y": 0.28}, "default_role_id": "cb", "allowed_duties": ["defend", "support"]},
+    {"slot_index": 2, "position_code": "CB", "anchor": {"x": 0.24, "y": 0.50}, "default_role_id": "ball_playing_cb", "allowed_duties": ["defend", "support"]},
+    {"slot_index": 3, "position_code": "CB", "anchor": {"x": 0.24, "y": 0.72}, "default_role_id": "cb", "allowed_duties": ["defend", "support"]},
+    {"slot_index": 4, "position_code": "W", "anchor": {"x": 0.44, "y": 0.08}, "default_role_id": "wing_back", "allowed_duties": ["defend", "support", "attack"]},
+    {"slot_index": 5, "position_code": "DM", "anchor": {"x": 0.42, "y": 0.50}, "default_role_id": "dm", "allowed_duties": ["defend", "support"]},
+    {"slot_index": 6, "position_code": "W", "anchor": {"x": 0.44, "y": 0.92}, "default_role_id": "wing_back", "allowed_duties": ["defend", "support", "attack"]},
+    {"slot_index": 7, "position_code": "CM", "anchor": {"x": 0.55, "y": 0.34}, "default_role_id": "box_to_box", "allowed_duties": ["defend", "support", "attack"]},
+    {"slot_index": 8, "position_code": "CM", "anchor": {"x": 0.55, "y": 0.66}, "default_role_id": "cm", "allowed_duties": ["defend", "support", "attack"]},
+    {"slot_index": 9, "position_code": "ST", "anchor": {"x": 0.78, "y": 0.38}, "default_role_id": "striker", "allowed_duties": ["support", "attack"]},
+    {"slot_index": 10, "position_code": "ST", "anchor": {"x": 0.78, "y": 0.62}, "default_role_id": "target_forward", "allowed_duties": ["support", "attack"]}
+  ],
+  "ext": {}
+}
