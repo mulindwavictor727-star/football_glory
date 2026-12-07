@@ -1,0 +1,164 @@
+extends GutTest
+
+## Smoke tests for the decoupled simulation scaffold and layer boundaries.
+
+
+# covers: AC-2
+func test_match_rng_is_deterministic_for_same_seed() -> void:
+	var rng_a := MatchRng.new(42)
+	var rng_b := MatchRng.new(42)
+
+	for _i in range(5):
+		assert_eq(rng_a.ai.randi(), rng_b.ai.randi(), "AI stream must replay identically")
+		assert_almost_eq(
+			rng_a.ball.randf(),
+			rng_b.ball.randf(),
+			0.00001,
+			"Ball stream must replay identically"
+		)
+		assert_eq(
+			rng_a.events.randi_range(1, 100),
+			rng_b.events.randi_range(1, 100),
+			"Events stream must replay identically"
+		)
+
+
+# covers: AC-2
+func test_match_rng_streams_have_distinct_seeds() -> void:
+	var rng := MatchRng.new(12345)
+	assert_ne(rng.ai.seed, rng.ball.seed, "AI and ball streams must use distinct seeds")
+	assert_ne(rng.ai.seed, rng.events.seed, "AI and events streams must use distinct seeds")
+	assert_ne(rng.ball.seed, rng.events.seed, "Ball and events streams must use distinct seeds")
+
+
+# covers: AC-2
+func test_match_runner_fixed_step_and_ai_cadence() -> void:
+	var runner: MatchRunner = add_child_autofree(MatchRunner.new())
+	runner.initialize(99)
+
+	var ai_ticks: Array[int] = []
+	runner.tick_completed.connect(func(tick_index: int, ai_ticked: bool) -> void:
+		if ai_ticked:
+			ai_ticks.append(tick_index)
+	)
+
+	for _i in range(6):
+		runner.step_tick()
+
+	var snap: Dictionary = runner.get_snapshot()
+	assert_eq(int(snap["tick_count"]), 6, "Expected 6 simulation ticks")
+	assert_eq(int(snap["ai_tick_count"]), 2, "Expected 2 AI ticks at 10 Hz over 6 sim ticks")
+	assert_eq(ai_ticks, [3, 6], "AI ticks should fire on every 3rd sim tick")
+
+
+# covers: AC-2
+func test_match_runner_advance_frame_respects_speed_multiplier() -> void:
+	var runner: MatchRunner = add_child_autofree(MatchRunner.new())
+	runner.initialize(7)
+	runner.set_speed_multiplier(2.0)
+
+	var steps: int = runner.advance_frame(MatchRunner.FIXED_DT)
+	assert_eq(steps, 2, "2x speed over one 30 Hz step should run 2 simulation ticks")
+	assert_eq(int(runner.get_snapshot()["tick_count"]), 2)
+
+
+# covers: AC-2
+func test_sim_scripts_have_no_presentation_dependencies() -> void:
+	var forbidden: Array[String] = [
+		"Node2D",
+		"Control",
+		"CanvasItem",
+		"DisplayServer",
+		"AudioServer",
+		"src/render",
+		"src/ui",
+		"addons/",
+		"func _process",
+		"func _physics_process",
+	]
+	var sim_files: Array[String] = [
+		"res://src/sim/match_rng.gd",
+		"res://src/sim/match_runner.gd",
+	]
+
+	for path in sim_files:
+		var content: String = FileAccess.get_file_as_string(path)
+		assert_false(content.is_empty(), "Expected sim file to exist: %s" % path)
+		for token in forbidden:
+			assert_false(
+				content.contains(token),
+				"Sim file %s must not reference %s" % [path, token]
+			)
+
+
+# covers: AC-2
+func test_match_runner_does_not_advance_for_negative_frame_delta() -> void:
+	var runner: MatchRunner = add_child_autofree(MatchRunner.new())
+	runner.initialize(12)
+
+	var steps: int = runner.advance_frame(-MatchRunner.FIXED_DT)
+
+	assert_eq(steps, 0, "Negative frame time must not advance the simulation")
+	assert_eq(int(runner.get_snapshot()["tick_count"]), 0)
+
+
+# covers: AC-2
+func test_match_runner_clamps_negative_speed_to_pause() -> void:
+	var runner: MatchRunner = add_child_autofree(MatchRunner.new())
+	runner.initialize(12)
+	runner.set_speed_multiplier(-1.0)
+
+	var steps: int = runner.advance_frame(MatchRunner.FIXED_DT)
+
+	assert_eq(steps, 0, "A negative speed must be clamped to a paused state")
+	assert_eq(runner.get_snapshot()["speed_multiplier"], 0.0)
+
+
+# covers: AC-2
+func test_match_runner_caps_excessive_frame_delta() -> void:
+	var capped_runner: MatchRunner = add_child_autofree(MatchRunner.new())
+	var max_delta_runner: MatchRunner = add_child_autofree(MatchRunner.new())
+	capped_runner.initialize(12)
+	max_delta_runner.initialize(12)
+
+	var capped_steps: int = capped_runner.advance_frame(1.0)
+	var max_delta_steps: int = max_delta_runner.advance_frame(MatchRunner.MAX_FRAME_DELTA)
+
+	assert_eq(capped_steps, max_delta_steps, "Excessive frame time must be capped")
+	assert_eq(
+		int(capped_runner.get_snapshot()["tick_count"]),
+		int(max_delta_runner.get_snapshot()["tick_count"])
+	)
+
+
+# covers: AC-2
+func test_match_runner_initializes_with_default_seed_when_advanced() -> void:
+	var runner: MatchRunner = add_child_autofree(MatchRunner.new())
+
+	runner.step_tick()
+
+	var snap: Dictionary = runner.get_snapshot()
+	assert_eq(int(snap["master_seed"]), 1)
+	assert_eq(int(snap["tick_count"]), 1)
+
+
+# covers: AC-2
+func test_main_scene_displays_and_updates_simulation_status() -> void:
+	var main_scene: Control = load("res://scenes/main.tscn").instantiate()
+	add_child_autofree(main_scene)
+
+	var status_label: Label = main_scene.get_node("CenterContainer/StatusLabel")
+	var runner: MatchRunner = main_scene.get_node("MatchRunner")
+
+	assert_eq(
+		status_label.text,
+		"Football Glory · Scaffold Ready\nSeed: 2026 · Sim Tick: 0 · AI Tick: 0"
+	)
+
+	for _i in range(3):
+		runner.step_tick()
+
+	assert_eq(
+		status_label.text,
+		"Football Glory · Scaffold Ready\nSeed: 2026 · Sim Tick: 3 · AI Tick: 1"
+	)
