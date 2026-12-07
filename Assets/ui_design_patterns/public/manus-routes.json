@@ -1,0 +1,17 @@
+{
+  "routes": [
+    { "path": "/", "title": "Main Menu" },
+    { "path": "/clubs", "title": "Club Selection" },
+    { "path": "/dashboard", "title": "Club Dashboard" },
+    { "path": "/squad", "title": "Squad Management" },
+    { "path": "/player", "title": "Player Profile" },
+    { "path": "/tactics", "title": "Tactics & Formation" },
+    { "path": "/training", "title": "Training & Development" },
+    { "path": "/match-preview", "title": "Match Preview" },
+    { "path": "/live-match", "title": "Live Match" },
+    { "path": "/analysis", "title": "Match Analysis" },
+    { "path": "/league", "title": "League & Fixtures" },
+    { "path": "/transfers", "title": "Transfers & Scouting" },
+    { "path": "/club-management", "title": "Club Management" }
+  ]
+}

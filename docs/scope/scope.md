@@ -1,0 +1,139 @@
+# Scope: Football Glory
+
+A 2D top down football management simulation where you manage the squad and tactics while autonomous footballers play the match. This first free desktop release proves the full match day loop, with scalable layouts ready for future mobile builds and commercial systems deferred.
+
+**Build approach:** Tracer Bullet (vertical slices built end to end through simulation, data, and pitch view, each stage working cleanly).
+**Workflow:** GA (after `/develop`, run `/check verify`, `/test`, a fresh model `/check review`, then `/document`). The project default level of rigor. `/architect` is the recommended first stop for a feature with a real decision, but skippable when you already know the build. Any feature can carry its own tag (e.g. `· Beta`) to do more or less.
+
+_These are recommendations to keep your build orderly, not requirements. Skip anything that does not fit: if you already know how to build a feature, use `/develop` and skip `/architect`. You decide when a feature is `done`._
+
+## At a glance
+
+| # | Feature | Phase | Status |
+|---|---|---|---|
+| 1 | Stack and architecture | Foundation | in-progress |
+| 2 | Coding standards and tooling | Foundation | planned |
+| 3 | Data model and tactical schema | Foundation | planned |
+| 4 | Design system and UI foundation | Foundation | planned |
+| 5 | Headless match engine and 2D pitch | Slice 1 | planned |
+| 6 | Player perception and Utility AI | Slice 1 | planned |
+| 7 | Team tactics and collective coordination | Slice 2 | planned |
+| 8 | Essential set piece restarts | Slice 2 | planned |
+| 9 | Squad selection and tactics screen | Slice 3 | planned |
+| 10 | Tactical changes and match stats | Slice 3 | planned |
+| 11 | AI debug overlay and diagnostic logs | Slice 4 | planned |
+| 12 | Match audio and highlight replays | Slice 4 | planned |
+| 13 | Multi language localization | Slice 4 | planned |
+
+## Foundations
+
+### 1. Stack and architecture · in-progress
+Formalize the language choice inside the existing `project.godot` setup, define the boundary between headless simulation and rendering, choose deterministic randomness and testing tools, and scaffold the runnable folder layout.
+**Done when:** the stack spec is recorded in `AGENTS.md`, and an empty decoupled scaffold boots locally and runs a headless test check.
+spec [0001](../specs/0001-stack-and-architecture/index.md) · code in `src/`, `scenes/`, `tests/`
+- [x] Decide the stack (spec): `/architect stack and architecture`
+- [x] Scaffold from the decision: `/develop stack and architecture`
+- [x] Verify it: `/check verify stack and architecture`
+- [x] Test it: `/test stack and architecture`
+- [x] Review it (fresh model): `/check review stack and architecture`
+- [ ] Document it: `/document stack and architecture`
+
+### 2. Coding standards and tooling
+Capture coding conventions, headless verification commands, linting, formatting, and pre commit checks in `AGENTS.md` from the scaffolded project, then install the chosen tooling.
+**Done when:** root `AGENTS.md` reflects the real stack, and lint, format, and automated checks run clean.
+- [ ] Capture conventions and tooling choices: `/audit`
+
+### 3. Data model and tactical schema · needs a decision
+Define the core domain entities (clubs, player attributes, personality traits, formation slots, tactical settings, match state, event logs, and local save format) plus built in sample clubs with contrasting playing styles.
+**Done when:** entities, config schemas, and local save structures support match simulation, lineup management, and future career growth without breaking changes.
+- [ ] Design it (spec): `/architect data model and tactical schema`
+
+### 4. Design system and UI foundation · needs a decision
+Establish the visual language, scalable UI layout primitives, keyboard shortcuts, distinct kit contrast, and readable player role indicators (drawing from existing `Assets/`) so desktop screens stay crisp and adapt cleanly to mobile later.
+**Done when:** `design.md` defines typography, color contrast, spacing, and shared components, and base panels scale cleanly across desktop and narrower viewports.
+- [ ] Design it (spec): `/architect design system and UI foundation`
+
+## Slice 1: Core autonomous match thread
+
+### 5. Headless match engine and 2D pitch · needs a decision
+Build the thinnest working end to end thread: a deterministic, fixed timestep 11v11 simulation (ball physics, possession, goalkeepers, goals, kickoff, match clock, half time, full time, and speed controls) decoupled from a live 2D pitch view and scoreboard.
+**Done when:** two sample teams run a complete 11v11 match headless and rendered from kickoff through full time with deterministic seeded replayability, working speed controls, and accurate clock and score display.
+- [ ] Design it (spec): `/architect headless match engine and 2D pitch`
+
+### 6. Player perception and Utility AI · needs a decision
+Give every footballer limited environmental perception, Utility AI action scoring, and an execution state machine (moving, passing, shooting, dribbling, tackling, recovering shape) shaped by individual attributes and personality.
+**Done when:** 22 autonomous players make readable decisions without scripted plays, attributes measurably change execution quality and choices, and seeded headless runs show balanced match flow.
+- [ ] Design it (spec): `/architect player perception and utility AI`
+
+## Slice 2: Tactics, coordination, and restarts
+
+### 7. Team tactics and collective coordination · needs a decision
+Connect formation anchors, tactical levers (mentality, passing style, width, pressing intensity, defensive line, compactness, and player instructions) to collective behaviors like pressing triggers, cover, support runs, and overlaps.
+**Done when:** switching tactical setups produces visible shifts on the pitch and measurable differences in possession, shape, and shots across seeded headless matches.
+- [ ] Design it (spec): `/architect team tactics and collective coordination`
+
+### 8. Essential set piece restarts · needs a decision
+Add ball out of play detection and smooth autonomous restarts for throw ins, corners, and goal kicks so matches flow naturally from touchline and goal line exits.
+**Done when:** out of bounds events trigger the right restart type, players take realistic set piece positions, and play resumes reliably without deadlocks.
+- [ ] Design it (spec): `/architect essential set piece restarts`
+
+## Slice 3: Manager match day loop
+
+### 9. Squad selection and tactics screen · needs a decision
+Provide the pre match management screen to pick a built in club, assign the starting XI and substitutes, configure formations, roles, and tactical sliders, and save or load custom setups locally before kickoff.
+**Done when:** you can choose a club, modify starters, formation, and tactics, save and reload that setup locally, and launch a match using those exact choices.
+- [ ] Design it (spec): `/architect squad selection and tactics screen`
+
+### 10. Tactical changes and match stats · needs a decision
+Support tactical adjustments and substitutions during a match and at half time, alongside live and full time match statistics and player performance ratings.
+**Done when:** substitutions and tactical changes take effect cleanly in the live simulation, and full time displays accurate team stats and per player ratings.
+- [ ] Design it (spec): `/architect tactical changes and match stats`
+
+## Slice 4: Inspection, presentation, and localization
+
+### 11. AI debug overlay and diagnostic logs · needs a decision · Beta
+Add a toggleable pitch overlay showing player states, perception targets, and passing lanes, plus local match event and diagnostic log export for playtest debugging.
+**Done when:** toggling the overlay displays live AI reasoning without slowing the match, and local diagnostic logs capture match events and errors cleanly.
+- [ ] Design it (spec): `/architect AI debug overlay and diagnostic logs`
+
+### 12. Match audio and highlight replays · needs a decision
+Wire match events to referee whistle, ball kick, and crowd atmosphere audio from `Assets/sounds/`, and capture recent match states so users can play back key highlights and goals.
+**Done when:** audio cues fire cleanly in sync with match speed and events, and goal or key moment highlights replay accurately from recorded simulation snapshots.
+- [ ] Design it (spec): `/architect match audio and highlight replays`
+
+### 13. Multi language localization · needs a decision
+Extract UI copy, tactical terms, and match commentary labels into a localization table with runtime language switching across management screens and match HUD.
+**Done when:** all user facing strings resolve through translation keys, switching locales updates active screens cleanly, and layout scaling handles longer strings without clipping.
+- [ ] Design it (spec): `/architect multi language localization`
+
+## Deferred
+Out of scope for the current build pass, kept so the plan stays honest.
+- **Headless batch simulator CLI**: command line sweep runner for large scale AI balancing and aggregate reporting · needs a decision
+- **Fouls, cards, and offside rules**: referee foul detection, free kicks, yellow and red cards, offside calls, and penalty kicks · needs a decision
+- **Training and player development**: training programmes, fitness, fatigue, morale, tactical familiarity, and team chemistry progression · needs a decision
+- **Club career, transfers, and competitions**: leagues, knockout cups, transfers, scouting, contracts, club finances, board goals, and rival AI managers · needs a decision
+- **Custom club and squad editor**: create and edit custom clubs, kits, and player rosters across multiple save slots · needs a decision
+- **Monetization and store release**: ads, paid release packaging, store integration, and commercial compliance flows · needs a decision
+
+## Legend
+
+**The decision box.** Every feature that owes a design choice carries one sub task whose label ends with `(spec)`. Its wording varies (`Design it (spec)` normally, `Decide the stack (spec)` on Stack and architecture), so skills locate it by that `(spec)` suffix. Every other box is an execution box and `/architect` never ticks one.
+
+**Feature lifecycle**: the scope updates as a feature moves through the pipeline:
+
+| State | Set by | The feature shows |
+|---|---|---|
+| `planned` · needs a decision | `/scope` | one box: `Design it (spec): /architect <feature>` |
+| `in-progress` (designed) | `/architect` at spec capture | `Design it` ticked; spec linked; `Build it: /develop <feature>` with 2 to 5 milestones; closing boxes (`Verify it`, `Test it`, `Review it`, `Document it` per tier); any surfaced follow ups enrolled |
+| `in-progress` (building) | `/develop` | milestone boxes tick one by one; code pointer filled |
+| `in-progress` (verified) | `/check verify` | `Build it` and milestones ticked; `Verify it` ticked |
+| `done` | you, when you decide it is; `/sync` reconciles | boxes you ran ticked, skipped ones marked skipped; `GA` suggests calling it done after `/document`; `/sync` captures conventions |
+
+- **Next step** is the first unticked box (always a command or a tracked milestone).
+- **needs a decision** means `/architect` is recommended first; otherwise go straight to `/develop` (or `/audit` for coding standards and tooling). The tag drops once the spec is captured.
+- **Atomic build tasks live in the spec's `## Build plan`, not here**: the scope carries only the milestone rollup.
+- **Status** moves `planned` to `in-progress` to `done`, plus `existing` (earlier work) and `dropped` (removed from scope, kept for history).
+- **Approach tag** beside a heading overrides the project default for that feature; no tag inherits it.
+- **Workflow tier tag** beside a heading (e.g. `· Beta`) sets that feature's rigor above or below the project default; no tag inherits `GA`.
+- **Workflow** (header line) is the project default after `/develop`: **Prototype** runs nothing; **Alpha** runs `/check verify`; **Beta** runs `/check verify` then `/test`; **GA** adds a fresh model `/check review` then `/document`. A feature built on an unratified `Assumed` spec stays flagged, though that never blocks `done`.
+- **Pointer line** (`spec <n> · code in <path>`): the spec link added by `/architect`, and the code path added by `/develop`.

@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Football Management Simulation — 2D UI Asset Sheet</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            canvas: '#070B12',
+            panel: '#0F1724',
+            elevated: '#162032',
+            hoverbg: '#1D2A40',
+            pitch: '#0F3D2E',
+            pitchlight: '#165B44',
+            gold: '#D4AF37',
+            goldbright: '#E8C558',
+            ink: '#F8FAFC',
+            muted: '#94A3B8',
+            subtle: '#64748B',
+            emerald: '#22C55E',
+            amber: '#F59E0B',
+            crimson: '#EF4444',
+            sky: '#38BDF8',
+          },
+          fontFamily: {
+            display: ['"Barlow Condensed"', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background-color: #070B12;
+      color: #F8FAFC;
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+    .panel-border {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .panel-border-gold {
+      border: 1px solid rgba(212, 175, 55, 0.45);
+    }
+    .sheet-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #94A3B8;
+    }
+    .sheet-section-title {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #F8FAFC;
+    }
+    .pitch-grid {
+      background-color: #0D382A;
+      background-image:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0.025) 0px,
+          rgba(255, 255, 255, 0.025) 36px,
+          transparent 36px,
+          transparent 72px
+        );
+    }
+  </style>
+</head>
+<body class="p-10 w-[1680px] mx-auto bg-canvas text-ink">
+
+  <!-- ASSET SHEET HEADER -->
+  <header class="flex items-center justify-between pb-6 mb-8 border-b border-white/10">
+    <div class="flex items-center gap-4">
+      <div class="w-11 h-11 rounded bg-pitch panel-border-gold flex items-center justify-center">
+        <svg class="w-6 h-6 text-goldbright" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M12 2L4 5.5V11.5C4 16.5 7.4 20.9 12 22C16.6 20.9 20 16.5 20 11.5V5.5L12 2Z" />
+          <path d="M12 7V17M7 12H17" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-3">
+          <h1 class="font-display text-3xl font-bold tracking-wider uppercase text-ink">Touchline // Football Management 2D UI Kit</h1>
+          <span class="px-2 py-0.5 text-[11px] font-mono uppercase tracking-wider bg-elevated text-goldbright border border-gold/30 rounded">Asset Sheet v1.0</span>
+        </div>
+        <p class="text-xs text-muted mt-0.5">2D PC Simulation Interface Components &bull; 22 Core Modules &bull; Dark Navy / Deep Pitch Green / Crisp White / Gold Accents</p>
+      </div>
+    </div>
+
+    <!-- Design Tokens Legend -->
+    <div class="flex items-center gap-6">
+      <div class="flex items-center gap-2">
+        <span class="w-4 h-4 rounded-sm bg-canvas border border-white/20"></span>
+        <span class="font-mono text-[11px] text-muted">#070B12</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="w-4 h-4 rounded-sm bg-panel border border-white/20"></span>
+        <span class="font-mono text-[11px] text-muted">#0F1724</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="w-4 h-4 rounded-sm bg-pitch border border-white/20"></span>
+        <span class="font-mono text-[11px] text-muted">#0F3D2E</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="w-4 h-4 rounded-sm bg-gold border border-white/20"></span>
+        <span class="font-mono text-[11px] text-muted">#D4AF37</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="w-4 h-4 rounded-sm bg-ink border border-white/20"></span>
+        <span class="font-mono text-[11px] text-muted">#F8FAFC</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- SECTION 1: MAIN MENU BUTTONS, STATES & NAVIGATION ICONS (Component 1) -->
+  <!-- ===================================================================== -->
+  <section class="mb-10">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="sheet-section-title">01 / Main Menu Buttons, Interactive States &amp; Navigation Icons</h2>
+      <span class="sheet-label">Component 01</span>
+    </div>
+
+    <div class="grid grid-cols-12 gap-5">
+      <!-- Navigation Rail / Icons -->
+      <div class="col-span-5 bg-panel panel-border rounded-md p-5">
+        <div class="sheet-label mb-3">Primary Navigation Rail (Icon + Label States)</div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <!-- Selected -->
+          <button class="flex items-center gap-3 px-3.5 py-2.5 rounded bg-pitch/80 border border-gold/60 text-ink text-left">
+            <svg class="w-4 h-4 text-goldbright shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            <span class="text-xs font-semibold tracking-wide uppercase">Club Hub</span>
+            <span class="ml-auto w-1.5 h-1.5 rounded-full bg-goldbright"></span>
+          </button>
+          <!-- Hovered -->
+          <button class="flex items-center gap-3 px-3.5 py-2.5 rounded bg-hoverbg border border-white/15 text-ink text-left">
+            <svg class="w-4 h-4 text-ink shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span class="text-xs font-medium tracking-wide uppercase">Squad</span>
+            <span class="ml-auto text-[10px] font-mono text-muted">25</span>
+          </button>
+          <!-- Normal -->
+          <button class="flex items-center gap-3 px-3.5 py-2.5 rounded bg-elevated border border-white/5 text-muted text-left">
+            <svg class="w-4 h-4 text-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg>
+            <span class="text-xs font-medium tracking-wide uppercase">Tactics</span>
+          </button>
+          <!-- Normal -->
+          <button class="flex items-center gap-3 px-3.5 py-2.5 rounded bg-elevated border border-white/5 text-muted text-left">
+            <svg class="w-4 h-4 text-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            <span class="text-xs font-medium tracking-wide uppercase">Training</span>
+          </button>
+          <!-- Normal -->
+          <button class="flex items-center gap-3 px-3.5 py-2.5 rounded bg-elevated border border-white/5 text-muted text-left">
+            <svg class="w-4 h-4 text-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h2a2 2 0 0 1 0 4h-2M7 5H5a2 2 0 0 0 0 4h2"/></svg>
+            <span class="text-xs font-medium tracking-wide uppercase">Competitions</span>
+          </button>
+          <!-- Normal -->
+          <button class="flex items-center gap-3 px-3.5 py-2.5 rounded bg-elevated border border-white/5 text-muted text-left">
+            <svg class="w-4 h-4 text-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            <span class="text-xs font-medium tracking-wide uppercase">Scouting</span>
+            <span class="ml-auto px-1.5 py-0.5 text-[10px] font-mono bg-gold/20 text-goldbright rounded">3</span>
+          </button>
+          <!-- Normal -->
+          <button class="flex items-center gap-3 px-3.5 py-2.5 rounded bg-elevated border border-white/5 text-muted text-left">
+            <svg class="w-4 h-4 text-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            <span class="text-xs font-medium tracking-wide uppercase">Finances</span>
+          </button>
+          <!-- Disabled -->
+          <button disabled class="flex items-center gap-3 px-3.5 py-2.5 rounded bg-elevated/40 border border-white/5 text-subtle/50 text-left cursor-not-allowed">
+            <svg class="w-4 h-4 text-subtle/50 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span class="text-xs font-medium tracking-wide uppercase">Youth Intake</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Button State Matrix -->
+      <div class="col-span-7 bg-panel panel-border rounded-md p-5">
+        <div class="sheet-label mb-3">Button State Matrix (Normal / Hovered / Selected / Disabled)</div>
+        <div class="grid grid-cols-5 gap-3 items-center text-xs">
+          <div class="sheet-label text-[10px]">Variant</div>
+          <div class="sheet-label text-[10px] text-center">Normal</div>
+          <div class="sheet-label text-[10px] text-center">Hovered</div>
+          <div class="sheet-label text-[10px] text-center">Selected</div>
+          <div class="sheet-label text-[10px] text-center">Disabled</div>
+
+          <!-- Primary Gold -->
+          <div class="text-xs font-medium text-muted">Primary CTA</div>
+          <button class="px-3 py-2 rounded bg-gold text-canvas font-semibold text-xs uppercase tracking-wider">Advance</button>
+          <button class="px-3 py-2 rounded bg-goldbright text-canvas font-semibold text-xs uppercase tracking-wider ring-2 ring-gold/30">Advance</button>
+          <button class="px-3 py-2 rounded bg-gold text-canvas font-bold text-xs uppercase tracking-wider ring-2 ring-white/40">Advance</button>
+          <button disabled class="px-3 py-2 rounded bg-elevated text-subtle font-semibold text-xs uppercase tracking-wider opacity-50 cursor-not-allowed">Advance</button>
+
+          <!-- Tactical Green -->
+          <div class="text-xs font-medium text-muted">Match Action</div>
+          <button class="px-3 py-2 rounded bg-pitch text-ink border border-emerald/40 font-semibold text-xs uppercase tracking-wider">Kick Off</button>
+          <button class="px-3 py-2 rounded bg-pitchlight text-ink border border-emerald/70 font-semibold text-xs uppercase tracking-wider">Kick Off</button>
+          <button class="px-3 py-2 rounded bg-pitchlight text-goldbright border border-gold font-semibold text-xs uppercase tracking-wider">Kick Off</button>
+          <button disabled class="px-3 py-2 rounded bg-elevated text-subtle border border-white/5 font-semibold text-xs uppercase tracking-wider opacity-50 cursor-not-allowed">Kick Off</button>
+
+          <!-- Secondary Navy -->
+          <div class="text-xs font-medium text-muted">Secondary</div>
+          <button class="px-3 py-2 rounded bg-elevated text-ink border border-white/15 font-medium text-xs uppercase tracking-wider">Auto Pick</button>
+          <button class="px-3 py-2 rounded bg-hoverbg text-ink border border-white/30 font-medium text-xs uppercase tracking-wider">Auto Pick</button>
+          <button class="px-3 py-2 rounded bg-hoverbg text-goldbright border border-gold/60 font-semibold text-xs uppercase tracking-wider">Auto Pick</button>
+          <button disabled class="px-3 py-2 rounded bg-panel text-subtle border border-white/5 font-medium text-xs uppercase tracking-wider opacity-50 cursor-not-allowed">Auto Pick</button>
+
+          <!-- Compact Icon Buttons -->
+          <div class="text-xs font-medium text-muted">Icon Controls</div>
+          <div class="flex justify-center">
+            <button class="w-9 h-9 rounded bg-elevated border border-white/10 flex items-center justify-center text-muted">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </div>
+          <div class="flex justify-center">
+            <button class="w-9 h-9 rounded bg-hoverbg border border-white/25 flex items-center justify-center text-ink">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </div>
+          <div class="flex justify-center">
+            <button class="w-9 h-9 rounded bg-pitch border border-gold flex items-center justify-center text-goldbright">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            </button>
+          </div>
+          <div class="flex justify-center">
+            <button disabled class="w-9 h-9 rounded bg-panel border border-white/5 flex items-center justify-center text-subtle/40 cursor-not-allowed">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- SECTION 2: DASHBOARD, LEAGUE TABLE & CLUB FINANCES (2, 19, 21)        -->
+  <!-- ===================================================================== -->
+  <section class="mb-10">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="sheet-section-title">02 / Club Dashboard, League Standings &amp; Club Finances</h2>
+      <span class="sheet-label">Components 02 &bull; 19 &bull; 21</span>
+    </div>
+
+    <div class="grid grid-cols-12 gap-5">
+      <!-- Component 02: Dashboard Panels -->
+      <div class="col-span-4 bg-panel panel-border rounded-md p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <span class="sheet-label">02 / Club &amp; Next Match</span>
+            <span class="px-2 py-0.5 rounded bg-pitch text-emerald text-[10px] font-mono uppercase">Matchday 24</span>
+          </div>
+
+          <!-- Club Info Header -->
+          <div class="flex items-center gap-3.5 p-3.5 rounded bg-elevated panel-border mb-4">
+            <div class="w-12 h-12 rounded bg-pitch panel-border-gold flex items-center justify-center shrink-0">
+              <svg class="w-7 h-7 text-goldbright" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 2L4 5V11C4 16.5 7.5 20.5 12 22C16.5 20.5 20 16.5 20 11V5L12 2Z" />
+                <circle cx="12" cy="11" r="3" />
+              </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="font-display text-xl font-bold uppercase tracking-wide text-ink leading-tight">Northbridge FC</div>
+              <div class="text-xs text-muted">Manager: <span class="text-ink font-medium">A. Mercer</span> &bull; Premier Division</div>
+            </div>
+            <div class="text-right">
+              <div class="font-display text-2xl font-bold text-goldbright tabular leading-none">2nd</div>
+              <div class="text-[10px] font-mono text-muted mt-0.5">51 PTS</div>
+            </div>
+          </div>
+
+          <!-- Upcoming Match Card -->
+          <div class="p-4 rounded bg-canvas panel-border">
+            <div class="flex items-center justify-between text-[11px] font-mono text-muted mb-3">
+              <span>PREMIER DIVISION &bull; SAT 15:00</span>
+              <span class="text-goldbright">HOME</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <div class="flex flex-col items-center flex-1">
+                <div class="w-10 h-10 rounded bg-pitch border border-gold/40 flex items-center justify-center font-display font-bold text-sm text-goldbright">NFC</div>
+                <span class="text-xs font-semibold text-ink mt-1.5">Northbridge</span>
+                <span class="text-[10px] font-mono text-emerald">W-W-D-W-W</span>
+              </div>
+              <div class="px-3 text-center">
+                <div class="font-display text-lg font-bold text-muted tracking-widest">VS</div>
+                <div class="text-[10px] font-mono text-subtle mt-0.5">2 DAYS</div>
+              </div>
+              <div class="flex flex-col items-center flex-1">
+                <div class="w-10 h-10 rounded bg-elevated border border-white/15 flex items-center justify-center font-display font-bold text-sm text-ink">VAL</div>
+                <span class="text-xs font-semibold text-ink mt-1.5">Valenbrook</span>
+                <span class="text-[10px] font-mono text-amber">L-W-D-W-L</span>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button class="flex-1 py-2 rounded bg-gold text-canvas font-semibold text-xs uppercase tracking-wider">Match Prep</button>
+              <button class="px-3 py-2 rounded bg-elevated text-ink border border-white/10 text-xs font-medium">Scout</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mini KPI strip -->
+        <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-white/10 text-center">
+          <div>
+            <div class="text-[10px] font-mono text-subtle uppercase">Board Trust</div>
+            <div class="font-display text-lg font-bold text-emerald tabular">84%</div>
+          </div>
+          <div>
+            <div class="text-[10px] font-mono text-subtle uppercase">Squad Fit</div>
+            <div class="font-display text-lg font-bold text-ink tabular">92%</div>
+          </div>
+          <div>
+            <div class="text-[10px] font-mono text-subtle uppercase">Unbeaten</div>
+            <div class="font-display text-lg font-bold text-goldbright tabular">7</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Component 19: League Standings & Fixtures Tables -->
+      <div class="col-span-5 bg-panel panel-border rounded-md p-5">
+        <div class="flex items-center justify-between mb-3">
+          <span class="sheet-label">19 / League Standings &amp; Fixtures</span>
+          <div class="flex gap-1">
+            <span class="px-2 py-0.5 rounded bg-elevated text-goldbright text-[10px] font-mono border border-gold/30">Table</span>
+            <span class="px-2 py-0.5 rounded bg-canvas text-muted text-[10px] font-mono">Fixtures</span>
+          </div>
+        </div>
+
+        <table class="w-full text-xs tabular border-collapse mb-4">
+          <thead>
+            <tr class="bg-elevated text-muted font-mono text-[10px] uppercase border-b border-white/10">
+              <th class="py-1.5 px-2 text-left w-7">#</th>
+              <th class="py-1.5 px-2 text-left">Club</th>
+              <th class="py-1.5 px-1.5 text-center">P</th>
+              <th class="py-1.5 px-1.5 text-center">W</th>
+              <th class="py-1.5 px-1.5 text-center">D</th>
+              <th class="py-1.5 px-1.5 text-center">L</th>
+              <th class="py-1.5 px-1.5 text-center">GD</th>
+              <th class="py-1.5 px-2 text-right">Pts</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-white/5">
+            <tr>
+              <td class="py-1.5 px-2 font-mono text-goldbright border-l-2 border-gold">1</td>
+              <td class="py-1.5 px-2 font-medium text-ink">Portcrest United</td>
+              <td class="py-1.5 px-1.5 text-center text-muted">23</td>
+              <td class="py-1.5 px-1.5 text-center">17</td>
+              <td class="py-1.5 px-1.5 text-center">3</td>
+              <td class="py-1.5 px-1.5 text-center">3</td>
+              <td class="py-1.5 px-1.5 text-center text-emerald">+29</td>
+              <td class="py-1.5 px-2 text-right font-bold text-ink">54</td>
+            </tr>
+            <tr class="bg-pitch/45">
+              <td class="py-1.5 px-2 font-mono text-goldbright border-l-2 border-emerald">2</td>
+              <td class="py-1.5 px-2 font-semibold text-goldbright">Northbridge FC</td>
+              <td class="py-1.5 px-1.5 text-center text-ink">23</td>
+              <td class="py-1.5 px-1.5 text-center">16</td>
+              <td class="py-1.5 px-1.5 text-center">3</td>
+              <td class="py-1.5 px-1.5 text-center">4</td>
+              <td class="py-1.5 px-1.5 text-center text-emerald">+24</td>
+              <td class="py-1.5 px-2 text-right font-bold text-goldbright">51</td>
+            </tr>
+            <tr>
+              <td class="py-1.5 px-2 font-mono text-emerald border-l-2 border-emerald">3</td>
+              <td class="py-1.5 px-2 font-medium text-ink">Ironwood City</td>
+              <td class="py-1.5 px-1.5 text-center text-muted">23</td>
+              <td class="py-1.5 px-1.5 text-center">14</td>
+              <td class="py-1.5 px-1.5 text-center">5</td>
+              <td class="py-1.5 px-1.5 text-center">4</td>
+              <td class="py-1.5 px-1.5 text-center text-emerald">+18</td>
+              <td class="py-1.5 px-2 text-right font-bold text-ink">47</td>
+            </tr>
+            <tr>
+              <td class="py-1.5 px-2 font-mono text-muted border-l-2 border-transparent">4</td>
+              <td class="py-1.5 px-2 font-medium text-ink">Valenbrook Athletic</td>
+              <td class="py-1.5 px-1.5 text-center text-muted">23</td>
+              <td class="py-1.5 px-1.5 text-center">13</td>
+              <td class="py-1.5 px-1.5 text-center">4</td>
+              <td class="py-1.5 px-1.5 text-center">6</td>
+              <td class="py-1.5 px-1.5 text-center text-emerald">+11</td>
+              <td class="py-1.5 px-2 text-right font-bold text-ink">43</td>
+            </tr>
+            <tr>
+              <td class="py-1.5 px-2 font-mono text-muted border-l-2 border-transparent">5</td>
+              <td class="py-1.5 px-2 font-medium text-ink">Westgate Albion</td>
+              <td class="py-1.5 px-1.5 text-center text-muted">23</td>
+              <td class="py-1.5 px-1.5 text-center">11</td>
+              <td class="py-1.5 px-1.5 text-center">6</td>
+              <td class="py-1.5 px-1.5 text-center">6</td>
+              <td class="py-1.5 px-1.5 text-center text-muted">+4</td>
+              <td class="py-1.5 px-2 text-right font-bold text-ink">39</td>
+            </tr>
+            <tr>
+              <td class="py-1.5 px-2 font-mono text-crimson border-l-2 border-crimson">18</td>
+              <td class="py-1.5 px-2 font-medium text-muted">Redcliff Rovers</td>
+              <td class="py-1.5 px-1.5 text-center text-muted">23</td>
+              <td class="py-1.5 px-1.5 text-center">4</td>
+              <td class="py-1.5 px-1.5 text-center">5</td>
+              <td class="py-1.5 px-1.5 text-center">14</td>
+              <td class="py-1.5 px-1.5 text-center text-crimson">-21</td>
+              <td class="py-1.5 px-2 text-right font-bold text-muted">17</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Compact Fixtures Strip -->
+        <div class="sheet-label text-[10px] mb-2">Upcoming Club Fixtures</div>
+        <div class="space-y-1.5 text-xs tabular">
+          <div class="flex items-center justify-between px-2.5 py-1.5 rounded bg-elevated">
+            <span class="font-mono text-[10px] text-muted w-16">21 FEB</span>
+            <span class="font-medium text-ink flex-1">vs Valenbrook Athletic (H)</span>
+            <span class="px-1.5 py-0.5 rounded bg-pitch text-emerald text-[10px] font-mono">PREM</span>
+          </div>
+          <div class="flex items-center justify-between px-2.5 py-1.5 rounded bg-elevated">
+            <span class="font-mono text-[10px] text-muted w-16">25 FEB</span>
+            <span class="font-medium text-ink flex-1">@ Ironwood City (A)</span>
+            <span class="px-1.5 py-0.5 rounded bg-gold/15 text-goldbright text-[10px] font-mono">CUP QF</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Component 21: Club Finances & Objectives -->
+      <div class="col-span-3 bg-panel panel-border rounded-md p-5 flex flex-col justify-between">
+        <div>
+          <div class="sheet-label mb-3">21 / Finances &amp; Objectives</div>
+          <div class="p-3 rounded bg-elevated panel-border mb-3">
+            <div class="flex justify-between items-baseline mb-1">
+              <span class="text-[11px] text-muted">Transfer Budget</span>
+              <span class="font-display text-xl font-bold text-goldbright tabular">&euro;18.4M</span>
+            </div>
+            <div class="w-full h-1.5 bg-canvas rounded-full overflow-hidden">
+              <div class="h-full bg-gold w-[68%]"></div>
+            </div>
+            <div class="flex justify-between text-[10px] font-mono text-subtle mt-1.5">
+              <span>Wage: &euro;640k / wk</span>
+              <span class="text-emerald">+&euro;45k avail</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 mb-4 text-xs tabular">
+            <div class="p-2.5 rounded bg-canvas panel-border">
+              <div class="text-[10px] font-mono text-subtle uppercase">Club Balance</div>
+              <div class="font-display text-lg font-bold text-ink">&euro;42.8M</div>
+            </div>
+            <div class="p-2.5 rounded bg-canvas panel-border">
+              <div class="text-[10px] font-mono text-subtle uppercase">Net / Month</div>
+              <div class="font-display text-lg font-bold text-emerald">+&euro;1.2M</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="sheet-label text-[10px] mb-2">Board Objectives</div>
+          <div class="space-y-2 text-xs">
+            <div class="flex items-center justify-between p-2 rounded bg-elevated">
+              <span class="text-ink">Top 4 League Finish</span>
+              <span class="px-1.5 py-0.5 rounded bg-emerald/15 text-emerald text-[10px] font-mono">ON TRACK</span>
+            </div>
+            <div class="flex items-center justify-between p-2 rounded bg-elevated">
+              <span class="text-ink">Reach Cup Semi-Final</span>
+              <span class="px-1.5 py-0.5 rounded bg-amber/15 text-amber text-[10px] font-mono">IN PROG</span>
+            </div>
+            <div class="flex items-center justify-between p-2 rounded bg-elevated">
+              <span class="text-ink">Promote 1 U21 Player</span>
+              <span class="px-1.5 py-0.5 rounded bg-emerald/15 text-emerald text-[10px] font-mono">DONE</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- SECTION 3: PLAYER PROFILE, ATTRIBUTES, DEV, MORALE & FITNESS (3,4,11,12) -->
+  <!-- ===================================================================== -->
+  <section class="mb-10">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="sheet-section-title">03 / Player Profile, Attributes, Development &amp; Condition Indicators</h2>
+      <span class="sheet-label">Components 03 &bull; 04 &bull; 11 &bull; 12</span>
+    </div>
+
+    <div class="grid grid-cols-12 gap-5">
+      <!-- Component 03: Player Profile Card -->
+      <div class="col-span-4 bg-panel panel-border rounded-md p-5">
+        <div class="sheet-label mb-3">03 / Player Profile Card</div>
+        <div class="p-4 rounded bg-elevated panel-border-gold">
+          <div class="flex gap-4 items-start">
+            <!-- Stylized 2D Game Portrait -->
+            <div class="w-20 h-24 rounded bg-canvas panel-border flex flex-col items-center justify-end overflow-hidden shrink-0 relative">
+              <span class="absolute top-1 left-1.5 font-mono text-[10px] font-bold text-goldbright">#10</span>
+              <svg class="w-16 h-16 text-muted" viewBox="0 0 64 64" fill="none">
+                <circle cx="32" cy="22" r="11" fill="#2A3B57" />
+                <path d="M12 58C12 44 21 37 32 37C43 37 52 44 52 58" fill="#0F3D2E" />
+                <path d="M26 37L32 43L38 37" stroke="#D4AF37" stroke-width="2" />
+              </svg>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="px-1.5 py-0.5 rounded bg-pitch text-goldbright font-mono text-[10px] font-bold">CAM</span>
+                <span class="px-1.5 py-0.5 rounded bg-canvas text-muted font-mono text-[10px]">CM</span>
+                <span class="text-[11px] font-mono text-muted ml-auto">ENG &bull; 23 YRS</span>
+              </div>
+              <h3 class="font-display text-2xl font-bold uppercase tracking-wide text-ink mt-1 leading-none">Callum Vance</h3>
+              <p class="text-xs text-muted mt-1">Advanced Playmaker &bull; Right Foot</p>
+              <div class="flex items-center gap-4 mt-3 pt-2.5 border-t border-white/10 tabular">
+                <div>
+                  <div class="text-[10px] font-mono text-subtle uppercase">OVR</div>
+                  <div class="font-display text-2xl font-bold text-goldbright leading-none">83</div>
+                </div>
+                <div>
+                  <div class="text-[10px] font-mono text-subtle uppercase">POT</div>
+                  <div class="font-display text-2xl font-bold text-emerald leading-none">88</div>
+                </div>
+                <div class="ml-auto text-right">
+                  <div class="text-[10px] font-mono text-subtle uppercase">Value</div>
+                  <div class="text-xs font-semibold text-ink">&euro;28.5M</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Component 04: Player Attributes Display -->
+      <div class="col-span-4 bg-panel panel-border rounded-md p-5">
+        <div class="flex items-center justify-between mb-3">
+          <span class="sheet-label">04 / Player Attributes</span>
+          <span class="text-[10px] font-mono text-muted">SCALE 1–99</span>
+        </div>
+        <div class="grid grid-cols-3 gap-3 text-xs tabular">
+          <!-- Technical -->
+          <div class="space-y-2">
+            <div class="text-[10px] font-mono text-goldbright uppercase border-b border-white/10 pb-1">Technical</div>
+            <div>
+              <div class="flex justify-between mb-0.5"><span class="text-muted">Passing</span><span class="font-mono font-bold text-emerald">88</span></div>
+              <div class="h-1 bg-canvas rounded"><div class="h-full bg-emerald rounded w-[88%]"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-0.5"><span class="text-muted">Dribbling</span><span class="font-mono font-bold text-emerald">85</span></div>
+              <div class="h-1 bg-canvas rounded"><div class="h-full bg-emerald rounded w-[85%]"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-0.5"><span class="text-muted">Finishing</span><span class="font-mono font-bold text-ink">77</span></div>
+              <div class="h-1 bg-canvas rounded"><div class="h-full bg-sky rounded w-[77%]"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-0.5"><span class="text-muted">Tackling</span><span class="font-mono font-bold text-muted">54</span></div>
+              <div class="h-1 bg-canvas rounded"><div class="h-full bg-subtle rounded w-[54%]"></div></div>
+            </div>
+          </div>
+
+          <!-- Mental -->
+          <div class="space-y-2">
+            <div class="text-[10px] font-mono text-goldbright uppercase border-b border-white/10 pb-1">Mental</div>
+            <div>
+              <div class="flex justify-between mb-0.5"><span class="text-muted">Vision</span><span class="font-mono font-bold text-emerald">89</span></div>
+              <div class="h-1 bg-canvas rounded"><div class="h-full bg-emerald rounded w-[89%]"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-0.5"><span class="text-muted">Composure</span><span class="font-mono font-bold text-emerald">84</span></div>
+              <div class="h-1 bg-canvas rounded"><div class="h-full bg-emerald rounded w-[84%]"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-0.5"><span class="text-muted">Decisions</span><span class="font-mono font-bold text-ink">81</span></div>
+              <div class="h-1 bg-canvas rounded"><div class="h-full bg-sky rounded w-[81%]"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-0.5"><span class="text-muted">Work Rate</span><span class="font-mono font-bold text-ink">76</span></div>
+              <div class="h-1 bg-canvas rounded"><div class="h-full bg-sky rounded w-[76%]"></div></div>
+            </div>
+          </div>
+
+          <!-- Physical -->
+          <div class="space-y-2">
+            <div class="text-[10px] font-mono text-goldbright uppercase border-b border-white/10 pb-1">Physical</div>
+            <div>
+              <div class="flex justify-between mb-0.5"><span class="text-muted">Pace</span><span class="font-mono font-bold text-ink">79</span></div>
+              <div class="h-1 bg-canvas rounded"><div class="h-full bg-sky rounded w-[79%]"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-0.5"><span class="text-muted">Agility</span><span class="font-mono font-bold text-emerald">86</span></div>
+              <div class="h-1 bg-canvas rounded"><div class="h-full bg-emerald rounded w-[86%]"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-0.5"><span class="text-muted">Stamina</span><span class="font-mono font-bold text-ink">80</span></div>
+              <div class="h-1 bg-canvas rounded"><div class="h-full bg-sky rounded w-[80%]"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-0.5"><span class="text-muted">Strength</span><span class="font-mono font-bold text-amber">65</span></div>
+              <div class="h-1 bg-canvas rounded"><div class="h-full bg-amber rounded w-[65%]"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Components 11 & 12: Development, Morale & Fitness Indicators -->
+      <div class="col-span-4 bg-panel panel-border rounded-md p-5 flex flex-col justify-between">
+        <div>
+          <div class="sheet-label mb-3">11 / Player Development &amp; Progression</div>
+          <div class="p-3 rounded bg-elevated panel-border mb-4">
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span class="font-medium text-ink">OVR Growth Progress (83 &rarr; 84)</span>
+              <span class="font-mono text-emerald font-semibold">+2 YTD</span>
+            </div>
+            <div class="w-full h-2 bg-canvas rounded-full overflow-hidden mb-2">
+              <div class="h-full bg-gradient-to-r from-pitchlight to-emerald w-[74%]"></div>
+            </div>
+            <div class="flex gap-2 flex-wrap">
+              <span class="px-1.5 py-0.5 rounded bg-emerald/15 text-emerald font-mono text-[10px]">Vision +2</span>
+              <span class="px-1.5 py-0.5 rounded bg-emerald/15 text-emerald font-mono text-[10px]">Passing +1</span>
+              <span class="px-1.5 py-0.5 rounded bg-sky/15 text-sky font-mono text-[10px]">Peak Age: 25–28</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="sheet-label mb-2.5">12 / Morale &amp; Fitness Indicators</div>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <!-- Morale States -->
+            <div class="p-2.5 rounded bg-canvas panel-border space-y-1.5">
+              <div class="text-[10px] font-mono text-subtle uppercase">Morale Badges</div>
+              <div class="flex items-center justify-between"><span class="text-emerald font-medium">Superb</span><span class="w-2.5 h-2.5 rounded-full bg-emerald"></span></div>
+              <div class="flex items-center justify-between"><span class="text-sky font-medium">Good</span><span class="w-2.5 h-2.5 rounded-full bg-sky"></span></div>
+              <div class="flex items-center justify-between"><span class="text-amber font-medium">Okay</span><span class="w-2.5 h-2.5 rounded-full bg-amber"></span></div>
+              <div class="flex items-center justify-between"><span class="text-crimson font-medium">Low</span><span class="w-2.5 h-2.5 rounded-full bg-crimson"></span></div>
+            </div>
+            <!-- Condition / Sharpness -->
+            <div class="p-2.5 rounded bg-canvas panel-border space-y-2 tabular">
+              <div class="text-[10px] font-mono text-subtle uppercase">Condition &amp; Sharpness</div>
+              <div>
+                <div class="flex justify-between text-[11px] mb-0.5"><span class="text-muted">Peak Fit</span><span class="font-mono text-emerald">96%</span></div>
+                <div class="h-1.5 bg-elevated rounded"><div class="h-full bg-emerald rounded w-[96%]"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] mb-0.5"><span class="text-muted">Fatigued</span><span class="font-mono text-amber">68%</span></div>
+                <div class="h-1.5 bg-elevated rounded"><div class="h-full bg-amber rounded w-[68%]"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] mb-0.5"><span class="text-crimson">Injured (2w)</span><span class="font-mono text-crimson">42%</span></div>
+                <div class="h-1.5 bg-elevated rounded"><div class="h-full bg-crimson rounded w-[42%]"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- SECTION 4: SQUAD MANAGEMENT & STARTING XI / SUBS (5 & 6)              -->
+  <!-- ===================================================================== -->
+  <section class="mb-10">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="sheet-section-title">04 / Squad Management &amp; Matchday Lineup Selection</h2>
+      <span class="sheet-label">Components 05 &bull; 06</span>
+    </div>
+
+    <div class="grid grid-cols-12 gap-5">
+      <!-- Component 05: Squad Management Table -->
+      <div class="col-span-8 bg-panel panel-border rounded-md p-5">
+        <div class="flex items-center justify-between mb-3">
+          <span class="sheet-label">05 / First Team Squad Roster</span>
+          <div class="flex gap-1.5 text-[11px]">
+            <span class="px-2.5 py-1 rounded bg-pitch text-goldbright font-medium border border-gold/40">All (25)</span>
+            <span class="px-2.5 py-1 rounded bg-elevated text-muted">GK</span>
+            <span class="px-2.5 py-1 rounded bg-elevated text-muted">DEF</span>
+            <span class="px-2.5 py-1 rounded bg-elevated text-muted">MID</span>
+            <span class="px-2.5 py-1 rounded bg-elevated text-muted">FWD</span>
+          </div>
+        </div>
+
+        <table class="w-full text-xs tabular border-collapse">
+          <thead>
+            <tr class="bg-elevated text-muted font-mono text-[10px] uppercase border-b border-white/10">
+              <th class="py-2 px-2.5 text-left">Pos</th>
+              <th class="py-2 px-2 text-center">#</th>
+              <th class="py-2 px-2.5 text-left">Player</th>
+              <th class="py-2 px-2 text-center">Age</th>
+              <th class="py-2 px-2 text-center">OVR</th>
+              <th class="py-2 px-2.5 text-left">Condition</th>
+              <th class="py-2 px-2 text-center">Morale</th>
+              <th class="py-2 px-2 text-center">Form</th>
+              <th class="py-2 px-2.5 text-right">Role</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-white/5">
+            <tr class="bg-hoverbg/40">
+              <td class="py-2 px-2.5"><span class="px-1.5 py-0.5 rounded bg-amber/20 text-amber font-mono text-[10px] font-bold">GK</span></td>
+              <td class="py-2 px-2 text-center font-mono text-muted">1</td>
+              <td class="py-2 px-2.5 font-semibold text-ink">Lukas Lindqvist <span class="text-[10px] font-mono text-subtle ml-1">SWE</span></td>
+              <td class="py-2 px-2 text-center text-muted">27</td>
+              <td class="py-2 px-2 text-center font-mono font-bold text-goldbright">82</td>
+              <td class="py-2 px-2.5"><div class="flex items-center gap-2"><div class="w-16 h-1.5 bg-canvas rounded"><div class="h-full bg-emerald rounded w-[98%]"></div></div><span class="font-mono text-[10px] text-emerald">98%</span></div></td>
+              <td class="py-2 px-2 text-center"><span class="inline-block w-2 h-2 rounded-full bg-emerald"></span></td>
+              <td class="py-2 px-2 text-center font-mono text-emerald">7.4</td>
+              <td class="py-2 px-2.5 text-right text-muted">Sweeper Keeper</td>
+            </tr>
+            <tr>
+              <td class="py-2 px-2.5"><span class="px-1.5 py-0.5 rounded bg-sky/20 text-sky font-mono text-[10px] font-bold">CB</span></td>
+              <td class="py-2 px-2 text-center font-mono text-muted">4</td>
+              <td class="py-2 px-2.5 font-semibold text-ink">Mateo Silva <span class="text-[10px] font-mono text-subtle ml-1">BRA</span></td>
+              <td class="py-2 px-2 text-center text-muted">26</td>
+              <td class="py-2 px-2 text-center font-mono font-bold text-goldbright">84</td>
+              <td class="py-2 px-2.5"><div class="flex items-center gap-2"><div class="w-16 h-1.5 bg-canvas rounded"><div class="h-full bg-emerald rounded w-[94%]"></div></div><span class="font-mono text-[10px] text-emerald">94%</span></div></td>
+              <td class="py-2 px-2 text-center"><span class="inline-block w-2 h-2 rounded-full bg-emerald"></span></td>
+              <td class="py-2 px-2 text-center font-mono text-emerald">7.6</td>
+              <td class="py-2 px-2.5 text-right text-muted">Ball-Playing CB</td>
+            </tr>
+            <tr>
+              <td class="py-2 px-2.5"><span class="px-1.5 py-0.5 rounded bg-emerald/20 text-emerald font-mono text-[10px] font-bold">CDM</span></td>
+              <td class="py-2 px-2 text-center font-mono text-muted">6</td>
+              <td class="py-2 px-2.5 font-semibold text-ink">Declan Byrne <span class="text-[10px] font-mono text-subtle ml-1">IRL</span></td>
+              <td class="py-2 px-2 text-center text-muted">25</td>
+              <td class="py-2 px-2 text-center font-mono font-bold text-ink">80</td>
+              <td class="py-2 px-2.5"><div class="flex items-center gap-2"><div class="w-16 h-1.5 bg-canvas rounded"><div class="h-full bg-amber rounded w-[74%]"></div></div><span class="font-mono text-[10px] text-amber">74%</span></div></td>
+              <td class="py-2 px-2 text-center"><span class="inline-block w-2 h-2 rounded-full bg-sky"></span></td>
+              <td class="py-2 px-2 text-center font-mono text-ink">7.1</td>
+              <td class="py-2 px-2.5 text-right text-muted">Anchor Man</td>
+            </tr>
+            <tr>
+              <td class="py-2 px-2.5"><span class="px-1.5 py-0.5 rounded bg-emerald/20 text-emerald font-mono text-[10px] font-bold">CAM</span></td>
+              <td class="py-2 px-2 text-center font-mono text-muted">10</td>
+              <td class="py-2 px-2.5 font-semibold text-ink">Callum Vance <span class="text-[10px] font-mono text-subtle ml-1">ENG</span></td>
+              <td class="py-2 px-2 text-center text-muted">23</td>
+              <td class="py-2 px-2 text-center font-mono font-bold text-goldbright">83</td>
+              <td class="py-2 px-2.5"><div class="flex items-center gap-2"><div class="w-16 h-1.5 bg-canvas rounded"><div class="h-full bg-emerald rounded w-[96%]"></div></div><span class="font-mono text-[10px] text-emerald">96%</span></div></td>
+              <td class="py-2 px-2 text-center"><span class="inline-block w-2 h-2 rounded-full bg-emerald"></span></td>
+              <td class="py-2 px-2 text-center font-mono text-goldbright">8.1</td>
+              <td class="py-2 px-2.5 text-right text-muted">Adv. Playmaker</td>
+            </tr>
+            <tr>
+              <td class="py-2 px-2.5"><span class="px-1.5 py-0.5 rounded bg-crimson/20 text-crimson font-mono text-[10px] font-bold">ST</span></td>
+              <td class="py-2 px-2 text-center font-mono text-muted">9</td>
+              <td class="py-2 px-2.5 font-semibold text-ink">Hugo Moreau <span class="text-[10px] font-mono text-subtle ml-1">FRA</span></td>
+              <td class="py-2 px-2 text-center text-muted">24</td>
+              <td class="py-2 px-2 text-center font-mono font-bold text-goldbright">85</td>
+              <td class="py-2 px-2.5"><div class="flex items-center gap-2"><div class="w-16 h-1.5 bg-canvas rounded"><div class="h-full bg-emerald rounded w-[91%]"></div></div><span class="font-mono text-[10px] text-emerald">91%</span></div></td>
+              <td class="py-2 px-2 text-center"><span class="inline-block w-2 h-2 rounded-full bg-emerald"></span></td>
+              <td class="py-2 px-2 text-center font-mono text-goldbright">8.3</td>
+              <td class="py-2 px-2.5 text-right text-muted">Complete Forward</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Component 06: Starting XI & Substitutes Selection -->
+      <div class="col-span-4 bg-panel panel-border rounded-md p-5">
+        <div class="flex items-center justify-between mb-3">
+          <span class="sheet-label">06 / Starting XI &amp; Bench</span>
+          <span class="font-mono text-[10px] text-goldbright">AVG OVR: 81.8</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 text-xs tabular">
+          <!-- Starting XI -->
+          <div>
+            <div class="text-[10px] font-mono text-emerald uppercase mb-1.5">Starting XI (11)</div>
+            <div class="space-y-1">
+              <div class="flex items-center justify-between px-2 py-1 rounded bg-elevated border-l-2 border-amber"><span class="font-mono text-[10px] text-amber w-7">GK</span><span class="truncate flex-1 text-ink">Lindqvist</span><span class="font-mono text-goldbright">82</span></div>
+              <div class="flex items-center justify-between px-2 py-1 rounded bg-elevated border-l-2 border-sky"><span class="font-mono text-[10px] text-sky w-7">LB</span><span class="truncate flex-1 text-ink">T. Gallagher</span><span class="font-mono text-ink">78</span></div>
+              <div class="flex items-center justify-between px-2 py-1 rounded bg-elevated border-l-2 border-sky"><span class="font-mono text-[10px] text-sky w-7">CB</span><span class="truncate flex-1 text-ink">M. Silva</span><span class="font-mono text-goldbright">84</span></div>
+              <div class="flex items-center justify-between px-2 py-1 rounded bg-elevated border-l-2 border-sky"><span class="font-mono text-[10px] text-sky w-7">CB</span><span class="truncate flex-1 text-ink">K. Okafor</span><span class="font-mono text-ink">81</span></div>
+              <div class="flex items-center justify-between px-2 py-1 rounded bg-elevated border-l-2 border-sky"><span class="font-mono text-[10px] text-sky w-7">RB</span><span class="truncate flex-1 text-ink">R. Mendes</span><span class="font-mono text-ink">79</span></div>
+              <div class="flex items-center justify-between px-2 py-1 rounded bg-elevated border-l-2 border-emerald"><span class="font-mono text-[10px] text-emerald w-7">CM</span><span class="truncate flex-1 text-ink">C. Vance</span><span class="font-mono text-goldbright">83</span></div>
+              <div class="flex items-center justify-between px-2 py-1 rounded bg-elevated border-l-2 border-crimson"><span class="font-mono text-[10px] text-crimson w-7">ST</span><span class="truncate flex-1 text-ink">H. Moreau</span><span class="font-mono text-goldbright">85</span></div>
+            </div>
+          </div>
+
+          <!-- Substitutes Bench -->
+          <div>
+            <div class="text-[10px] font-mono text-muted uppercase mb-1.5">Substitutes (7)</div>
+            <div class="space-y-1">
+              <div class="flex items-center justify-between px-2 py-1 rounded bg-canvas panel-border"><span class="font-mono text-[10px] text-subtle w-6">S1</span><span class="truncate flex-1 text-muted">J. Novak (GK)</span><span class="font-mono text-muted">76</span></div>
+              <div class="flex items-center justify-between px-2 py-1 rounded bg-canvas panel-border"><span class="font-mono text-[10px] text-subtle w-6">S2</span><span class="truncate flex-1 text-muted">B. Costa (CB)</span><span class="font-mono text-muted">77</span></div>
+              <div class="flex items-center justify-between px-2 py-1 rounded bg-canvas panel-border"><span class="font-mono text-[10px] text-subtle w-6">S3</span><span class="truncate flex-1 text-muted">N. Sato (CM)</span><span class="font-mono text-ink">79</span></div>
+              <div class="flex items-center justify-between px-2 py-1 rounded bg-canvas panel-border"><span class="font-mono text-[10px] text-subtle w-6">S4</span><span class="truncate flex-1 text-muted">E. Rossi (LW)</span><span class="font-mono text-ink">78</span></div>
+              <div class="flex items-center justify-between px-2 py-1 rounded bg-canvas panel-border"><span class="font-mono text-[10px] text-subtle w-6">S5</span><span class="truncate flex-1 text-muted">D. Cole (ST)</span><span class="font-mono text-muted">75</span></div>
+              <div class="flex items-center justify-between px-2 py-1 rounded bg-canvas panel-border border-dashed"><span class="font-mono text-[10px] text-subtle w-6">S6</span><span class="truncate flex-1 text-subtle italic">Empty Slot</span><span class="font-mono text-subtle">--</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- SECTION 5: FORMATION BOARD, TACTICS, MENTALITY & TRAINING (7,8,9,10)  -->
+  <!-- ===================================================================== -->
+  <section class="mb-10">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="sheet-section-title">05 / Formation Board, Tactical Instructions, Mentality &amp; Training Schedule</h2>
+      <span class="sheet-label">Components 07 &bull; 08 &bull; 09 &bull; 10</span>
+    </div>
+
+    <div class="grid grid-cols-12 gap-5">
+      <!-- Component 07: Football Formation Board -->
+      <div class="col-span-4 bg-panel panel-border rounded-md p-5">
+        <div class="flex items-center justify-between mb-3">
+          <span class="sheet-label">07 / Formation Board</span>
+          <span class="px-2 py-0.5 rounded bg-elevated border border-gold/40 text-goldbright font-mono text-[11px]">4-3-3 HOLDING</span>
+        </div>
+
+        <div class="relative w-full h-[310px] rounded pitch-grid border border-white/15 overflow-hidden">
+          <!-- Pitch Markings -->
+          <div class="absolute inset-3 border border-white/25 pointer-events-none"></div>
+          <div class="absolute top-1/2 left-3 right-3 h-px bg-white/25 pointer-events-none"></div>
+          <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-20 h-20 rounded-full border border-white/25 pointer-events-none"></div>
+          <div class="absolute top-3 left-1/2 -translate-x-1/2 w-32 h-12 border-b border-x border-white/25 pointer-events-none"></div>
+          <div class="absolute bottom-3 left-1/2 -translate-x-1/2 w-32 h-12 border-t border-x border-white/25 pointer-events-none"></div>
+
+          <!-- Players (4-3-3) -->
+          <!-- ST -->
+          <div class="absolute top-[11%] left-1/2 -translate-x-1/2 flex flex-col items-center">
+            <div class="w-7 h-7 rounded-full bg-panel border-2 border-goldbright flex items-center justify-center font-mono text-[10px] font-bold text-ink">9</div>
+            <span class="mt-0.5 px-1.5 py-0.2 bg-canvas/90 rounded text-[9px] font-medium text-ink">Moreau 85</span>
+          </div>
+          <!-- LW / RW -->
+          <div class="absolute top-[18%] left-[18%] -translate-x-1/2 flex flex-col items-center">
+            <div class="w-7 h-7 rounded-full bg-panel border-2 border-emerald flex items-center justify-center font-mono text-[10px] font-bold text-ink">11</div>
+            <span class="mt-0.5 px-1.5 bg-canvas/90 rounded text-[9px] font-medium text-ink">Keller 80</span>
+          </div>
+          <div class="absolute top-[18%] left-[82%] -translate-x-1/2 flex flex-col items-center">
+            <div class="w-7 h-7 rounded-full bg-panel border-2 border-emerald flex items-center justify-center font-mono text-[10px] font-bold text-ink">7</div>
+            <span class="mt-0.5 px-1.5 bg-canvas/90 rounded text-[9px] font-medium text-ink">Diallo 81</span>
+          </div>
+          <!-- CMs -->
+          <div class="absolute top-[40%] left-[28%] -translate-x-1/2 flex flex-col items-center">
+            <div class="w-7 h-7 rounded-full bg-panel border-2 border-goldbright flex items-center justify-center font-mono text-[10px] font-bold text-ink">10</div>
+            <span class="mt-0.5 px-1.5 bg-canvas/90 rounded text-[9px] font-medium text-ink">Vance 83</span>
+          </div>
+          <div class="absolute top-[40%] left-[72%] -translate-x-1/2 flex flex-col items-center">
+            <div class="w-7 h-7 rounded-full bg-panel border-2 border-emerald flex items-center justify-center font-mono text-[10px] font-bold text-ink">8</div>
+            <span class="mt-0.5 px-1.5 bg-canvas/90 rounded text-[9px] font-medium text-ink">Sato 79</span>
+          </div>
+          <!-- CDM -->
+          <div class="absolute top-[52%] left-1/2 -translate-x-1/2 flex flex-col items-center">
+            <div class="w-7 h-7 rounded-full bg-panel border-2 border-amber flex items-center justify-center font-mono text-[10px] font-bold text-ink">6</div>
+            <span class="mt-0.5 px-1.5 bg-canvas/90 rounded text-[9px] font-medium text-ink">Byrne 80</span>
+          </div>
+          <!-- DEF -->
+          <div class="absolute top-[69%] left-[16%] -translate-x-1/2 flex flex-col items-center">
+            <div class="w-7 h-7 rounded-full bg-panel border-2 border-sky flex items-center justify-center font-mono text-[10px] font-bold text-ink">3</div>
+            <span class="mt-0.5 px-1.5 bg-canvas/90 rounded text-[9px] font-medium text-ink">Gallagher</span>
+          </div>
+          <div class="absolute top-[71%] left-[39%] -translate-x-1/2 flex flex-col items-center">
+            <div class="w-7 h-7 rounded-full bg-panel border-2 border-sky flex items-center justify-center font-mono text-[10px] font-bold text-ink">4</div>
+            <span class="mt-0.5 px-1.5 bg-canvas/90 rounded text-[9px] font-medium text-ink">Silva 84</span>
+          </div>
+          <div class="absolute top-[71%] left-[61%] -translate-x-1/2 flex flex-col items-center">
+            <div class="w-7 h-7 rounded-full bg-panel border-2 border-sky flex items-center justify-center font-mono text-[10px] font-bold text-ink">5</div>
+            <span class="mt-0.5 px-1.5 bg-canvas/90 rounded text-[9px] font-medium text-ink">Okafor 81</span>
+          </div>
+          <div class="absolute top-[69%] left-[84%] -translate-x-1/2 flex flex-col items-center">
+            <div class="w-7 h-7 rounded-full bg-panel border-2 border-sky flex items-center justify-center font-mono text-[10px] font-bold text-ink">2</div>
+            <span class="mt-0.5 px-1.5 bg-canvas/90 rounded text-[9px] font-medium text-ink">Mendes</span>
+          </div>
+          <!-- GK -->
+          <div class="absolute top-[86%] left-1/2 -translate-x-1/2 flex flex-col items-center">
+            <div class="w-7 h-7 rounded-full bg-gold text-canvas border-2 border-ink flex items-center justify-center font-mono text-[10px] font-bold">1</div>
+            <span class="mt-0.5 px-1.5 bg-canvas/90 rounded text-[9px] font-medium text-goldbright">Lindqvist</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Components 08 & 09: Tactical Instructions & Mentality/Style -->
+      <div class="col-span-4 bg-panel panel-border rounded-md p-5 flex flex-col justify-between">
+        <div>
+          <div class="sheet-label mb-3">08 / Tactical Instructions</div>
+          <div class="space-y-3 text-xs mb-5">
+            <div>
+              <div class="flex justify-between mb-1"><span class="text-muted">Defensive Line</span><span class="font-mono text-goldbright">High</span></div>
+              <div class="grid grid-cols-3 gap-1 bg-canvas p-1 rounded">
+                <span class="py-1 text-center text-muted">Deep</span>
+                <span class="py-1 text-center text-muted">Standard</span>
+                <span class="py-1 text-center bg-pitch text-goldbright font-semibold rounded">High</span>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-1"><span class="text-muted">Passing Directness</span><span class="font-mono text-emerald">Short</span></div>
+              <div class="grid grid-cols-3 gap-1 bg-canvas p-1 rounded">
+                <span class="py-1 text-center bg-pitch text-emerald font-semibold rounded">Short</span>
+                <span class="py-1 text-center text-muted">Mixed</span>
+                <span class="py-1 text-center text-muted">Direct</span>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-1"><span class="text-muted">Pressing Intensity</span><span class="font-mono text-ink">Gegenpress (82%)</span></div>
+              <div class="w-full h-2 bg-canvas rounded-full overflow-hidden"><div class="h-full bg-gold w-[82%]"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="sheet-label mb-2.5">09 / Team Mentality &amp; Playing Style</div>
+          <div class="grid grid-cols-5 gap-1 mb-3 text-[10px] font-mono">
+            <span class="py-1.5 text-center rounded bg-canvas text-subtle">Park Bus</span>
+            <span class="py-1.5 text-center rounded bg-canvas text-muted">Cautious</span>
+            <span class="py-1.5 text-center rounded bg-canvas text-muted">Balanced</span>
+            <span class="py-1.5 text-center rounded bg-gold text-canvas font-bold">Attacking</span>
+            <span class="py-1.5 text-center rounded bg-canvas text-muted">All-Out</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="p-2.5 rounded bg-pitch/60 border border-gold/50">
+              <div class="font-semibold text-goldbright">Control Possession</div>
+              <div class="text-[10px] text-muted">Short build-up, high line</div>
+            </div>
+            <div class="p-2.5 rounded bg-elevated panel-border">
+              <div class="font-semibold text-ink">Wing Counter</div>
+              <div class="text-[10px] text-muted">Fast wide transitions</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Component 10: Training Schedule Interface -->
+      <div class="col-span-4 bg-panel panel-border rounded-md p-5">
+        <div class="flex items-center justify-between mb-3">
+          <span class="sheet-label">10 / Weekly Training Schedule</span>
+          <span class="px-2 py-0.5 rounded bg-amber/15 text-amber font-mono text-[10px]">INTENSITY: MEDIUM</span>
+        </div>
+
+        <div class="grid grid-cols-7 gap-1.5 text-center text-[10px] font-mono mb-3">
+          <div class="p-1.5 rounded bg-elevated text-muted">MON</div>
+          <div class="p-1.5 rounded bg-elevated text-muted">TUE</div>
+          <div class="p-1.5 rounded bg-elevated text-muted">WED</div>
+          <div class="p-1.5 rounded bg-elevated text-muted">THU</div>
+          <div class="p-1.5 rounded bg-elevated text-muted">FRI</div>
+          <div class="p-1.5 rounded bg-pitch text-goldbright font-bold">SAT</div>
+          <div class="p-1.5 rounded bg-elevated text-muted">SUN</div>
+        </div>
+
+        <div class="space-y-2 text-xs">
+          <div class="grid grid-cols-7 gap-1.5 text-[10px] leading-tight">
+            <div class="p-2 rounded bg-pitch/50 border border-emerald/30 text-ink">Fitness &amp; Pace</div>
+            <div class="p-2 rounded bg-elevated panel-border text-ink">Tactical Shape</div>
+            <div class="p-2 rounded bg-elevated panel-border text-ink">Finishing Drills</div>
+            <div class="p-2 rounded bg-pitch/50 border border-emerald/30 text-ink">Pressing Trap</div>
+            <div class="p-2 rounded bg-elevated panel-border text-ink">Set Pieces</div>
+            <div class="p-2 rounded bg-gold/20 border border-gold text-goldbright font-bold">MATCH DAY</div>
+            <div class="p-2 rounded bg-canvas panel-border text-subtle">Rest</div>
+          </div>
+          <div class="grid grid-cols-7 gap-1.5 text-[10px] leading-tight">
+            <div class="p-2 rounded bg-elevated panel-border text-muted">Ball Control</div>
+            <div class="p-2 rounded bg-elevated panel-border text-muted">Video Analysis</div>
+            <div class="p-2 rounded bg-canvas panel-border text-subtle">Recovery</div>
+            <div class="p-2 rounded bg-elevated panel-border text-muted">1v1 Defend</div>
+            <div class="p-2 rounded bg-canvas panel-border text-subtle">Light Jog</div>
+            <div class="p-2 rounded bg-canvas panel-border text-subtle">--</div>
+            <div class="p-2 rounded bg-canvas panel-border text-subtle">Rest</div>
+          </div>
+        </div>
+
+        <div class="mt-4 p-3 rounded bg-canvas panel-border flex items-center justify-between text-xs">
+          <div>
+            <div class="text-muted text-[11px]">Coach Focus</div>
+            <div class="font-semibold text-ink">Attacking Movement (+12% XP)</div>
+          </div>
+          <button class="px-3 py-1.5 rounded bg-elevated border border-white/15 text-xs text-ink">Edit Plan</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- SECTION 6: MATCHDAY SUITE (Components 13, 14, 15, 16, 17, 18)         -->
+  <!-- ===================================================================== -->
+  <section class="mb-10">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="sheet-section-title">06 / Matchday Experience: Preview, Live HUD, Stats, Subs, Half-Time &amp; Post-Match</h2>
+      <span class="sheet-label">Components 13 &bull; 14 &bull; 15 &bull; 16 &bull; 17 &bull; 18</span>
+    </div>
+
+    <!-- Component 14: Live Match Scoreboard & Timer -->
+    <div class="bg-panel panel-border-gold rounded-md p-4 mb-5 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="sheet-label">14 / Live Scoreboard</span>
+        <span class="px-2 py-0.5 rounded bg-crimson/20 text-crimson font-mono text-[10px] font-bold">● LIVE</span>
+      </div>
+
+      <div class="flex items-center gap-6 tabular">
+        <div class="flex items-center gap-3">
+          <span class="font-display text-xl font-bold uppercase tracking-wide text-ink">Northbridge FC</span>
+          <span class="w-8 h-8 rounded bg-pitch border border-gold/50 flex items-center justify-center font-display font-bold text-xs text-goldbright">NFC</span>
+        </div>
+        <div class="flex items-center gap-3 px-4 py-1.5 rounded bg-canvas border border-white/15">
+          <span class="font-display text-3xl font-bold text-goldbright">2</span>
+          <span class="text-muted font-mono">:</span>
+          <span class="font-display text-3xl font-bold text-ink">1</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="w-8 h-8 rounded bg-elevated border border-white/15 flex items-center justify-center font-display font-bold text-xs text-ink">VAL</span>
+          <span class="font-display text-xl font-bold uppercase tracking-wide text-muted">Valenbrook</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 tabular">
+        <div class="px-3 py-1 rounded bg-pitch text-ink font-mono text-sm font-bold">67:42 <span class="text-xs text-emerald ml-1">2ND</span></div>
+        <div class="flex gap-1 bg-canvas p-1 rounded border border-white/10 font-mono text-[11px]">
+          <button class="px-2 py-0.5 rounded text-muted">II</button>
+          <button class="px-2 py-0.5 rounded text-muted">1x</button>
+          <button class="px-2 py-0.5 rounded bg-gold text-canvas font-bold">2x</button>
+          <button class="px-2 py-0.5 rounded text-muted">4x</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-12 gap-5">
+      <!-- Component 13: Match Preview -->
+      <div class="col-span-3 bg-panel panel-border rounded-md p-4">
+        <div class="sheet-label mb-3">13 / Match Preview</div>
+        <div class="text-center p-3 rounded bg-canvas panel-border mb-3">
+          <div class="text-[10px] font-mono text-muted">NORTHBRIDGE STADIUM &bull; CLEAR 11&deg;C</div>
+          <div class="flex justify-between items-center my-3">
+            <div><div class="font-display text-lg font-bold text-ink">NFC</div><div class="text-[10px] text-emerald">81 OVR</div></div>
+            <div class="text-xs font-mono text-goldbright">54% WIN</div>
+            <div><div class="font-display text-lg font-bold text-muted">VAL</div><div class="text-[10px] text-amber">77 OVR</div></div>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-elevated overflow-hidden flex">
+            <div class="bg-emerald w-[54%]"></div>
+            <div class="bg-subtle w-[24%]"></div>
+            <div class="bg-sky w-[22%]"></div>
+          </div>
+          <div class="flex justify-between text-[9px] font-mono text-subtle mt-1">
+            <span>HOME 54%</span><span>DRAW 24%</span><span>AWAY 22%</span>
+          </div>
+        </div>
+        <div class="text-xs space-y-1.5">
+          <div class="flex justify-between p-2 rounded bg-elevated"><span class="text-muted">Key Threat</span><span class="text-ink font-medium">L. Sterling (80 ST)</span></div>
+          <div class="flex justify-between p-2 rounded bg-elevated"><span class="text-muted">Referee</span><span class="text-ink font-medium">M. Oliver (Strict)</span></div>
+        </div>
+      </div>
+
+      <!-- Component 15: Match Statistics Panel -->
+      <div class="col-span-3 bg-panel panel-border rounded-md p-4">
+        <div class="sheet-label mb-3">15 / Match Statistics</div>
+        <div class="space-y-2.5 text-xs tabular">
+          <div>
+            <div class="flex justify-between font-mono text-[11px] mb-1"><span class="text-goldbright font-bold">58%</span><span class="text-muted">Possession</span><span>42%</span></div>
+            <div class="h-1.5 bg-elevated rounded flex overflow-hidden"><div class="bg-gold w-[58%]"></div><div class="bg-sky w-[42%]"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between font-mono text-[11px] mb-1"><span class="text-goldbright font-bold">14</span><span class="text-muted">Shots</span><span>8</span></div>
+            <div class="h-1.5 bg-elevated rounded flex overflow-hidden"><div class="bg-gold w-[64%]"></div><div class="bg-sky w-[36%]"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between font-mono text-[11px] mb-1"><span class="text-goldbright font-bold">6</span><span class="text-muted">On Target</span><span>3</span></div>
+            <div class="h-1.5 bg-elevated rounded flex overflow-hidden"><div class="bg-gold w-[67%]"></div><div class="bg-sky w-[33%]"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between font-mono text-[11px] mb-1"><span class="text-emerald font-bold">1.84</span><span class="text-muted">Expected Goals (xG)</span><span>0.92</span></div>
+            <div class="h-1.5 bg-elevated rounded flex overflow-hidden"><div class="bg-emerald w-[67%]"></div><div class="bg-sky w-[33%]"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between font-mono text-[11px] mb-1"><span class="text-ink font-bold">482</span><span class="text-muted">Passes</span><span>319</span></div>
+            <div class="h-1.5 bg-elevated rounded flex overflow-hidden"><div class="bg-gold w-[60%]"></div><div class="bg-sky w-[40%]"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Component 16: Substitution Interface -->
+      <div class="col-span-3 bg-panel panel-border rounded-md p-4 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <span class="sheet-label">16 / Substitution</span>
+            <span class="font-mono text-[10px] text-emerald">3 / 5 LEFT</span>
+          </div>
+          <div class="p-2.5 rounded bg-canvas panel-border mb-2 flex items-center justify-between text-xs">
+            <div>
+              <div class="text-[10px] font-mono text-crimson uppercase">Off Pitch</div>
+              <div class="font-semibold text-ink">D. Byrne (CDM)</div>
+            </div>
+            <div class="text-right font-mono">
+              <div class="text-amber text-[11px]">58% FIT</div>
+              <div class="text-[10px] text-muted">6.4 RTG</div>
+            </div>
+          </div>
+          <div class="flex justify-center my-1 text-goldbright text-xs font-mono">&darr; SWAP &uarr;</div>
+          <div class="p-2.5 rounded bg-pitch/40 border border-emerald/40 mb-3 flex items-center justify-between text-xs">
+            <div>
+              <div class="text-[10px] font-mono text-emerald uppercase">On Pitch</div>
+              <div class="font-semibold text-ink">N. Sato (CM)</div>
+            </div>
+            <div class="text-right font-mono">
+              <div class="text-emerald text-[11px]">98% FIT</div>
+              <div class="text-[10px] text-goldbright">79 OVR</div>
+            </div>
+          </div>
+        </div>
+        <button class="w-full py-2 rounded bg-gold text-canvas font-semibold text-xs uppercase tracking-wider">Confirm Substitution</button>
+      </div>
+
+      <!-- Components 17 & 18: Half-Time & Post-Match Report -->
+      <div class="col-span-3 space-y-4">
+        <!-- Component 17: Half-Time Adjustments -->
+        <div class="bg-panel panel-border rounded-md p-4">
+          <div class="sheet-label mb-2">17 / Half-Time Team Talk</div>
+          <div class="grid grid-cols-2 gap-1.5 text-xs mb-2.5">
+            <button class="py-1.5 px-2 rounded bg-pitch border border-gold/50 text-goldbright font-semibold">Encourage</button>
+            <button class="py-1.5 px-2 rounded bg-elevated text-ink">Demand More</button>
+            <button class="py-1.5 px-2 rounded bg-elevated text-muted">Praise</button>
+            <button class="py-1.5 px-2 rounded bg-elevated text-muted">Focus</button>
+          </div>
+          <button class="w-full py-1.5 rounded bg-gold text-canvas font-semibold text-[11px] uppercase tracking-wider">Start 2nd Half</button>
+        </div>
+
+        <!-- Component 18: Post-Match Report -->
+        <div class="bg-panel panel-border rounded-md p-4">
+          <div class="flex items-center justify-between mb-2">
+            <span class="sheet-label">18 / Post-Match Ratings</span>
+            <span class="px-1.5 py-0.5 rounded bg-gold/20 text-goldbright font-mono text-[10px]">MOTM: VANCE</span>
+          </div>
+          <div class="space-y-1.5 text-xs tabular">
+            <div class="flex items-center justify-between p-1.5 rounded bg-elevated">
+              <span class="font-medium text-ink">C. Vance <span class="text-[10px] text-muted">1G 1A</span></span>
+              <span class="px-1.5 py-0.5 rounded bg-gold text-canvas font-mono font-bold text-[11px]">9.1</span>
+            </div>
+            <div class="flex items-center justify-between p-1.5 rounded bg-elevated">
+              <span class="font-medium text-ink">H. Moreau <span class="text-[10px] text-muted">1G</span></span>
+              <span class="px-1.5 py-0.5 rounded bg-emerald/20 text-emerald font-mono font-bold text-[11px]">8.4</span>
+            </div>
+            <div class="flex items-center justify-between p-1.5 rounded bg-elevated">
+              <span class="font-medium text-ink">M. Silva</span>
+              <span class="px-1.5 py-0.5 rounded bg-sky/20 text-sky font-mono font-bold text-[11px]">7.7</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- SECTION 7: TRANSFERS, SCOUTING, DIALOGS & NOTIFICATIONS (20 & 22)     -->
+  <!-- ===================================================================== -->
+  <section>
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="sheet-section-title">07 / Transfer Market, Scouting, Dialogs, Notifications &amp; Tooltips</h2>
+      <span class="sheet-label">Components 20 &bull; 22</span>
+    </div>
+
+    <div class="grid grid-cols-12 gap-5">
+      <!-- Component 20: Transfer Market & Scouting -->
+      <div class="col-span-6 bg-panel panel-border rounded-md p-5">
+        <div class="flex items-center justify-between mb-3">
+          <span class="sheet-label">20 / Transfer Market &amp; Scouting</span>
+          <span class="font-mono text-[10px] text-muted">BUDGET: &euro;18.4M</span>
+        </div>
+
+        <div class="space-y-2.5 text-xs tabular">
+          <div class="p-3 rounded bg-elevated panel-border flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="w-9 h-9 rounded bg-pitch border border-gold/40 flex items-center justify-center font-mono font-bold text-goldbright">A-</span>
+              <div>
+                <div class="font-semibold text-ink">Soren Halvorsen <span class="font-mono text-[10px] text-muted ml-1">CB &bull; 21y &bull; NOR</span></div>
+                <div class="text-[11px] text-muted">Club: Nordvik FK &bull; Knowledge: <span class="text-emerald">92%</span></div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="font-semibold text-goldbright">&euro;14.5M</div>
+              <div class="text-[10px] text-muted">&euro;42k / wk</div>
+            </div>
+            <div class="flex gap-1.5">
+              <button class="px-2.5 py-1.5 rounded bg-gold text-canvas font-semibold text-[11px]">Bid</button>
+              <button class="px-2.5 py-1.5 rounded bg-canvas border border-white/15 text-ink text-[11px]">Shortlist</button>
+            </div>
+          </div>
+
+          <div class="p-3 rounded bg-elevated panel-border flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="w-9 h-9 rounded bg-canvas border border-white/15 flex items-center justify-center font-mono font-bold text-sky">B+</span>
+              <div>
+                <div class="font-semibold text-ink">Tomasz Kowalski <span class="font-mono text-[10px] text-muted ml-1">RW &bull; 22y &bull; POL</span></div>
+                <div class="text-[11px] text-muted">Club: Krakow United &bull; Knowledge: <span class="text-amber">65%</span></div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="font-semibold text-ink">&euro;9.2M</div>
+              <div class="text-[10px] text-muted">&euro;28k / wk</div>
+            </div>
+            <div class="flex gap-1.5">
+              <button class="px-2.5 py-1.5 rounded bg-pitch text-ink border border-emerald/40 font-semibold text-[11px]">Scout</button>
+              <button class="px-2.5 py-1.5 rounded bg-canvas border border-white/15 text-ink text-[11px]">Shortlist</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Component 22: Confirmation Dialogs, Notifications & Tooltips -->
+      <div class="col-span-6 bg-panel panel-border rounded-md p-5">
+        <div class="sheet-label mb-3">22 / Confirmation Dialog, Notifications &amp; Tooltips</div>
+        <div class="grid grid-cols-2 gap-4">
+          <!-- Confirmation Modal -->
+          <div class="p-4 rounded bg-canvas panel-border-gold flex flex-col justify-between">
+            <div>
+              <div class="font-display text-base font-bold uppercase tracking-wide text-ink">Confirm Transfer Offer</div>
+              <p class="text-[11px] text-muted mt-1 leading-relaxed">Submit a <span class="text-goldbright font-semibold">&euro;14.5M</span> bid to Nordvik FK for defender <span class="text-ink">Soren Halvorsen</span>?</p>
+            </div>
+            <div class="flex gap-2 mt-4">
+              <button class="flex-1 py-1.5 rounded bg-elevated text-muted text-xs font-medium">Cancel</button>
+              <button class="flex-1 py-1.5 rounded bg-gold text-canvas text-xs font-semibold">Confirm Bid</button>
+            </div>
+          </div>
+
+          <!-- Toast Notifications + Tooltip -->
+          <div class="space-y-2 text-xs">
+            <div class="px-3 py-2 rounded bg-pitch/80 border border-emerald/50 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald shrink-0"></span>
+              <span class="text-ink"><strong class="text-emerald">Signed:</strong> Callum Vance extended to 2029.</span>
+            </div>
+            <div class="px-3 py-2 rounded bg-elevated border border-amber/50 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-amber shrink-0"></span>
+              <span class="text-ink"><strong class="text-amber">Injury:</strong> D. Cole out for 10 days (Hamstring).</span>
+            </div>
+            <!-- Tooltip -->
+            <div class="relative mt-2 pt-1">
+              <div class="px-3 py-2 rounded bg-canvas border border-gold/40 text-[11px] text-ink shadow-lg">
+                <span class="font-semibold text-goldbright">Gegenpress:</span> Increases stamina drain by 15% in the 2nd half.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>
