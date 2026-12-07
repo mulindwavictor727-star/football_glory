@@ -14,7 +14,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 1 | Stack and architecture | Foundation | done |
 | 2 | Coding standards and tooling | Foundation | done |
 | 3 | Data model and tactical schema | Foundation | done |
-| 4 | Design system and UI foundation | Foundation | planned |
+| 4 | Design system and UI foundation | Foundation | in-progress |
 | 5 | Headless match engine and 2D pitch | Slice 1 | planned |
 | 6 | Player perception and Utility AI | Slice 1 | planned |
 | 7 | Team tactics and collective coordination | Slice 2 | planned |
@@ -56,12 +56,22 @@ spec [0002](../specs/0002-data-model-and-tactical-schema/index.md) · code in `s
 - [x] Verify it: `/check verify data model and tactical schema`
 - [x] Test it: `/test data model and tactical schema`
 - [x] Review it (fresh model): `/check review data model and tactical schema`
-- [ ] Document it: `/document data model and tactical schema`
+- [x] Document it: `/document data model and tactical schema`
 
-### 4. Design system and UI foundation · needs a decision
+### 4. Design system and UI foundation · in-progress
 Establish the visual language, scalable UI layout primitives, keyboard shortcuts, distinct kit contrast, and readable player role indicators (drawing from existing `Assets/`) so desktop screens stay crisp and adapt cleanly to mobile later.
 **Done when:** `design.md` defines typography, color contrast, spacing, and shared components, and base panels scale cleanly across desktop and narrower viewports.
-- [ ] Design it (spec): `/architect design system and UI foundation`
+spec [0003](../specs/0003-design-system-and-ui-foundation/index.md)
+- [x] Design it (spec): `/architect design system and UI foundation`
+- [ ] Build it: `/develop design system and UI foundation`
+  - [ ] Typed `UiTokens`, `ContrastGuard`, `UiThemeContext` dynamic club theming, `UiTheme` font fallback, and `UiInputConfig` shortcuts (`AC-2`, `AC-3`, `AC-6`, `AC-8`)
+  - [ ] Shared `Control` primitives and `ResponsiveShell` desktop and narrow layout (`AC-4`, `AC-8`)
+  - [ ] `PlayerTokenView` role token and `docs/design.md` visual guide (`AC-1`, `AC-5`)
+  - [ ] `DesignGallery` preview scene and headless GUT UI foundation tests (`AC-1` through `AC-8`)
+- [ ] Verify it: `/check verify design system and UI foundation`
+- [ ] Test it: `/test design system and UI foundation`
+- [ ] Review it (fresh model): `/check review design system and UI foundation`
+- [ ] Document it: `/document design system and UI foundation`
 
 ## Slice 1: Core autonomous match thread
 

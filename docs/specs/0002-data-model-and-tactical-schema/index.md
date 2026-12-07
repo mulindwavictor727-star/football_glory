@@ -110,6 +110,23 @@ Ordered following **Tracer Bullet** slicing so the core schema, sample clubs, an
 5. [x] Implement `SaveRepository` for `user://tactics/` and `user://reports/` with ID slug sanitization, built in ID collision protection, atomic temp file + rename writes, `.bak` safety, and graceful corrupt save skipping with warnings, satisfies **AC-4**, **AC-6**, **AC-7**.
 6. [x] Add GUT unit and integration tests under `tests/test_data_schema.gd` covering all happy paths, invariants, kit clashes, snapshot isolation, atomic saves, corrupt recovery, and update the `src/sim/` + `src/data/` presentation isolation check, satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**, **AC-5**, **AC-6**, **AC-7**.
 
+## Implementation
+
+The implementation lives under `src/data/` and uses strictly typed `RefCounted` classes for domain values and JSON conversion. `DataRegistry` loads tuning, formations, clubs, and tactical setups from `data/`, validates their fields and cross references, and returns structured errors through `LoadResultData`. `MatchConfigBuilder` validates both lineups, resolves kit clashes, and clones the clubs, tactical setups, and tuning into one kickoff snapshot.
+
+Built in content lives in `data/tuning/`, `data/formations/`, `data/clubs/`, and `data/tactics/`. The four clubs are Harbor FC, Coastal United, Redwood Athletic, and Iron Vale. They provide 18 to 22 players each and use contrasting tactical setups.
+
+`SaveRepository` stores custom tactical setups under `user://tactics/` and match reports under `user://reports/`. Writes first go to a temporary file, then move the existing file to a backup before renaming the temporary file into place. Loading skips empty, corrupt, or incompatible JSON and returns structured warnings.
+
+The key data flow is:
+
+1. `DataRegistry.load_all()` parses built in JSON into typed objects.
+2. `MatchConfigBuilder.build()` validates two clubs and setups, resolves kit colors, and creates an isolated `MatchConfigData`.
+3. Custom tactics and match reports pass through `SaveRepository` for safe persistence.
+4. `TacticalChangeCommand` checks lineup structure for tactical changes. `SubstitutionCommand` rejects changes when the configured substitution limit is reached.
+
+`tests/test_data_schema.gd` covers model round trips, built in data loading, lineup flexibility, kit clashes, snapshot isolation, substitution limits, atomic persistence, and corrupt save recovery.
+
 ## Consequences
 
 **Positive**:
@@ -127,7 +144,8 @@ Ordered following **Tracer Bullet** slicing so the core schema, sample clubs, an
 
 ## Follow-up
 
-- [ ] Run `/develop data model and tactical schema` after confirming this spec, then add `src/data/AGENTS.md` via `/sync` once implemented.
+- [x] Implement `data model and tactical schema` from the accepted spec.
+- [ ] Add `src/data/AGENTS.md` through `/sync` once the data layer conventions are stable.
 - [ ] In Feature 5 (`Headless match engine and 2D pitch`), wire `MatchRunner` to consume `MatchConfigData` and emit `MatchStateData` snapshots and `MatchEventData` items.
 - [ ] In Feature 9 (`Squad selection and tactics screen`), wire the pitch grid editor to `TacticalSlotData.custom_anchor` and `SaveRepository`.
 
