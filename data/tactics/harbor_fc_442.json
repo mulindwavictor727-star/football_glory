@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "id": "harbor_fc_442",
+  "name": "Harbor Posession",
+  "club_id": "harbor_fc",
+  "formation_id": "4-4-2",
+  "is_custom": false,
+  "mentality": 3,
+  "passing_style": 5,
+  "attacking_width": 4,
+  "pressing_intensity": 3,
+  "defensive_line": 3,
+  "compactness": 4,
+  "slots": [
+    {"slot_index":0,"position_code":"GK","player_id":"harbor_1","has_custom_anchor":false,"custom_anchor":{"x":0.05,"y":0.50},"role_id":"gk","duty":"defend","stay_back":true,"get_forward":false,"press_more":false,"roam":false},
+    {"slot_index":1,"position_code":"CB","player_id":"harbor_3","has_custom_anchor":false,"custom_anchor":{"x":0.24,"y":0.34},"role_id":"cb","duty":"defend","stay_back":true,"get_forward":false,"press_more":false,"roam":false},
+    {"slot_index":2,"position_code":"CB","player_id":"harbor_4","has_custom_anchor":false,"custom_anchor":{"x":0.24,"y":0.66},"role_id":"ball_playing_cb","duty":"support","stay_back":true,"get_forward":false,"press_more":false,"roam":false},
+    {"slot_index":3,"position_code":"FB","player_id":"harbor_2","has_custom_anchor":false,"custom_anchor":{"x":0.23,"y":0.12},"role_id":"fb","duty":"support","stay_back":false,"get_forward":true,"press_more":false,"roam":false},
+    {"slot_index":4,"position_code":"FB","player_id":"harbor_5","has_custom_anchor":false,"custom_anchor":{"x":0.23,"y":0.88},"role_id":"wing_back","duty":"support","stay_back":false,"get_forward":true,"press_more":false,"roam":false},
+    {"slot_index":5,"position_code":"CM","player_id":"harbor_6","has_custom_anchor":false,"custom_anchor":{"x":0.43,"y":0.34},"role_id":"dm","duty":"support","stay_back":true,"get_forward":false,"press_more":false,"roam":false},
+    {"slot_index":6,"position_code":"CM","player_id":"harbor_7","has_custom_anchor":false,"custom_anchor":{"x":0.43,"y":0.66},"role_id":"cm","duty":"support","stay_back":false,"get_forward":false,"press_more":false,"roam":true},
+    {"slot_index":7,"position_code":"W","player_id":"harbor_9","has_custom_anchor":false,"custom_anchor":{"x":0.47,"y":0.10},"role_id":"winger","duty":"support","stay_back":false,"get_forward":true,"press_more":false,"roam":true},
+    {"slot_index":8,"position_code":"W","player_id":"harbor_10","has_custom_anchor":false,"custom_anchor":{"x":0.47,"y":0.90},"role_id":"inside_forward","duty":"attack","stay_back":false,"get_forward":true,"press_more":false,"roam":true},
+    {"slot_index":9,"position_code":"ST","player_id":"harbor_11","has_custom_anchor":false,"custom_anchor":{"x":0.72,"y":0.38},"role_id":"striker","duty":"attack","stay_back":false,"get_forward":true,"press_more":false,"roam":false},
+    {"slot_index":10,"position_code":"ST","player_id":"harbor_8","has_custom_anchor":false,"custom_anchor":{"x":0.72,"y":0.62},"role_id":"target_forward","duty":"support","stay_back":false,"get_forward":true,"press_more":false,"roam":true}
+  ],
+  "bench_player_ids": ["harbor_12","harbor_13","harbor_14","harbor_15","harbor_16","harbor_17","harbor_18"],
+  "ext": {}
+}

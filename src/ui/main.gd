@@ -4,8 +4,9 @@ extends Control
 
 const DEFAULT_MATCH_SEED: int = 2026
 
-@onready var _status_label: Label = $CenterContainer/StatusLabel
 var _match_runner: MatchRunner
+
+@onready var _status_label: Label = $CenterContainer/StatusLabel
 
 
 func _ready() -> void:

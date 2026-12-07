@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "redwood_athletic",
+  "name": "Redwood Athletic",
+  "short_name": "RED",
+  "style_tag": "counter_attack",
+  "home_kit": {"primary_hex": "#1F6B45", "secondary_hex": "#E7B44A", "number_hex": "#FFFFFF"},
+  "away_kit": {"primary_hex": "#D8D8D8", "secondary_hex": "#1A1A1A", "number_hex": "#1A1A1A"},
+  "default_setup_id": "redwood_athletic_433",
+  "players": [
+    {"schema_version":1,"id":"redwood_1","name":"Cal Reed","shirt_number":1,"natural_position":"GK","secondary_positions":[],"outfield_attrs":{"passing":58},"gk_attrs":{"reflexes":80,"handling":73,"distribution":74},"personality":{"composed":76},"ext":{}},
+    {"schema_version":1,"id":"redwood_2","name":"Milan Cross","shirt_number":2,"natural_position":"FB","secondary_positions":["W"],"outfield_attrs":{"passing":68,"tackling":70,"positioning":71,"pace":84,"stamina":82,"composure":69},"gk_attrs":{},"personality":{"determined":78},"ext":{}},
+    {"schema_version":1,"id":"redwood_3","name":"Otis Ward","shirt_number":4,"natural_position":"CB","secondary_positions":["DM"],"outfield_attrs":{"passing":64,"tackling":80,"positioning":79,"pace":73,"strength":78,"composure":74},"gk_attrs":{},"personality":{"aggressive":76,"tactical_awareness":73},"ext":{}},
+    {"schema_version":1,"id":"redwood_4","name":"Jonas Pike","shirt_number":5,"natural_position":"CB","secondary_positions":["CB"],"outfield_attrs":{"passing":71,"tackling":78,"positioning":80,"vision":70,"pace":69,"strength":76,"composure":77},"gk_attrs":{},"personality":{"composed":79,"team_oriented":75},"ext":{}},
+    {"schema_version":1,"id":"redwood_5","name":"Felix Holt","shirt_number":3,"natural_position":"FB","secondary_positions":["CB","W"],"outfield_attrs":{"passing":70,"dribbling":74,"tackling":72,"positioning":73,"pace":83,"stamina":80,"composure":71},"gk_attrs":{},"personality":{"determined":77},"ext":{}},
+    {"schema_version":1,"id":"redwood_6","name":"Marco Hale","shirt_number":6,"natural_position":"DM","secondary_positions":["CM"],"outfield_attrs":{"passing":76,"ball_control":75,"tackling":78,"positioning":80,"vision":74,"pace":71,"strength":75,"composure":78},"gk_attrs":{},"personality":{"tactical_awareness":81,"cautious":70},"ext":{}},
+    {"schema_version":1,"id":"redwood_7","name":"Diego Moss","shirt_number":8,"natural_position":"CM","secondary_positions":["AM"],"outfield_attrs":{"passing":78,"dribbling":77,"ball_control":78,"tackling":65,"positioning":72,"vision":80,"pace":76,"composure":76},"gk_attrs":{},"personality":{"creative":80,"determined":72},"ext":{}},
+    {"schema_version":1,"id":"redwood_8","name":"Alex Wynn","shirt_number":10,"natural_position":"CM","secondary_positions":["AM","W"],"outfield_attrs":{"passing":80,"shooting":74,"dribbling":81,"ball_control":81,"vision":79,"pace":78,"composure":77},"gk_attrs":{},"personality":{"creative":83,"aggressive":60},"ext":{}},
+    {"schema_version":1,"id":"redwood_9","name":"Remy Lane","shirt_number":7,"natural_position":"W","secondary_positions":["ST"],"outfield_attrs":{"passing":74,"shooting":81,"dribbling":84,"ball_control":82,"pace":88,"stamina":78,"composure":76},"gk_attrs":{},"personality":{"creative":82,"determined":80},"ext":{}},
+    {"schema_version":1,"id":"redwood_10","name":"Ivor Scott","shirt_number":11,"natural_position":"W","secondary_positions":["AM"],"outfield_attrs":{"passing":72,"shooting":79,"dribbling":86,"ball_control":83,"vision":75,"pace":89,"stamina":77,"composure":74},"gk_attrs":{},"personality":{"creative":84,"aggressive":68},"ext":{}},
+    {"schema_version":1,"id":"redwood_11","name":"Rico Stone","shirt_number":9,"natural_position":"ST","secondary_positions":["W"],"outfield_attrs":{"shooting":86,"dribbling":82,"ball_control":80,"positioning":84,"pace":84,"strength":72,"composure":81},"gk_attrs":{},"personality":{"determined":84,"composed":78},"ext":{}},
+    {"schema_version":1,"id":"redwood_12","name":"Tom Vale","shirt_number":12,"natural_position":"GK","secondary_positions":[],"outfield_attrs":{"passing":54},"gk_attrs":{"reflexes":72,"handling":70,"distribution":68},"personality":{"composed":69},"ext":{}},
+    {"schema_version":1,"id":"redwood_13","name":"Sean Bell","shirt_number":13,"natural_position":"CB","secondary_positions":["FB"],"outfield_attrs":{"passing":67,"tackling":73,"positioning":74,"pace":68,"strength":73,"composure":70},"gk_attrs":{},"personality":{"team_oriented":71},"ext":{}},
+    {"schema_version":1,"id":"redwood_14","name":"Liam Knox","shirt_number":14,"natural_position":"CM","secondary_positions":["DM"],"outfield_attrs":{"passing":72,"tackling":68,"positioning":69,"vision":73,"pace":72,"stamina":75,"composure":70},"gk_attrs":{},"personality":{"tactical_awareness":72},"ext":{}},
+    {"schema_version":1,"id":"redwood_15","name":"Zane Cole","shirt_number":15,"natural_position":"W","secondary_positions":["AM"],"outfield_attrs":{"passing":69,"shooting":72,"dribbling":78,"ball_control":75,"pace":81,"composure":69},"gk_attrs":{},"personality":{"creative":76},"ext":{}},
+    {"schema_version":1,"id":"redwood_16","name":"Jay North","shirt_number":16,"natural_position":"ST","secondary_positions":["W"],"outfield_attrs":{"shooting":77,"dribbling":72,"ball_control":73,"positioning":75,"pace":79,"strength":68,"composure":70},"gk_attrs":{},"personality":{"determined":73},"ext":{}},
+    {"schema_version":1,"id":"redwood_17","name":"Paul Marsh","shirt_number":17,"natural_position":"FB","secondary_positions":["CB"],"outfield_attrs":{"passing":65,"tackling":69,"positioning":70,"pace":75,"stamina":76,"composure":67},"gk_attrs":{},"personality":{"team_oriented":70},"ext":{}},
+    {"schema_version":1,"id":"redwood_18","name":"Eric Dale","shirt_number":18,"natural_position":"AM","secondary_positions":["CM","W"],"outfield_attrs":{"passing":74,"shooting":68,"dribbling":74,"ball_control":75,"vision":73,"pace":73,"composure":70},"gk_attrs":{},"personality":{"creative":73},"ext":{}}
+  ],
+  "ext": {}
+}
