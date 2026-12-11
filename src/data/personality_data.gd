@@ -11,14 +11,19 @@ var tactical_awareness: int = 50
 
 
 func from_dict(data: Dictionary) -> PersonalityData:
-	creative = int(data.get("creative", 50))
-	aggressive = int(data.get("aggressive", 50))
-	cautious = int(data.get("cautious", 50))
-	team_oriented = int(data.get("team_oriented", 50))
-	determined = int(data.get("determined", 50))
-	composed = int(data.get("composed", 50))
-	tactical_awareness = int(data.get("tactical_awareness", 50))
+	creative = _int_field(data, "creative", 50)
+	aggressive = _int_field(data, "aggressive", 50)
+	cautious = _int_field(data, "cautious", 50)
+	team_oriented = _int_field(data, "team_oriented", 50)
+	determined = _int_field(data, "determined", 50)
+	composed = _int_field(data, "composed", 50)
+	tactical_awareness = _int_field(data, "tactical_awareness", 50)
 	return self
+
+
+func _int_field(data: Dictionary, key: String, fallback: int) -> int:
+	var value: Variant = data.get(key, fallback)
+	return int(value) if value is int or value is float else fallback
 
 
 func to_dict() -> Dictionary:

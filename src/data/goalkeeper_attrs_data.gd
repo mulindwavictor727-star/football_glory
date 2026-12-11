@@ -7,10 +7,15 @@ var distribution: int = 50
 
 
 func from_dict(data: Dictionary) -> GoalkeeperAttrsData:
-	reflexes = int(data.get("reflexes", 50))
-	handling = int(data.get("handling", 50))
-	distribution = int(data.get("distribution", 50))
+	reflexes = _int_field(data, "reflexes", 50)
+	handling = _int_field(data, "handling", 50)
+	distribution = _int_field(data, "distribution", 50)
 	return self
+
+
+func _int_field(data: Dictionary, key: String, fallback: int) -> int:
+	var value: Variant = data.get(key, fallback)
+	return int(value) if value is int or value is float else fallback
 
 
 func to_dict() -> Dictionary:

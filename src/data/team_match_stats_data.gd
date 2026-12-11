@@ -25,12 +25,22 @@ func to_dict() -> Dictionary:
 
 
 func from_dict(data: Dictionary) -> TeamMatchStatsData:
-	possession_percent = float(data.get("possession_percent", 0.0))
-	passes = int(data.get("passes", 0))
-	passes_completed = int(data.get("passes_completed", 0))
-	shots = int(data.get("shots", 0))
-	shots_on_target = int(data.get("shots_on_target", 0))
-	goals = int(data.get("goals", 0))
-	tackles = int(data.get("tackles", 0))
-	saves = int(data.get("saves", 0))
+	var possession_variant: Variant = data.get("possession_percent", 0.0)
+	possession_percent = (
+		float(possession_variant)
+		if possession_variant is int or possession_variant is float
+		else 0.0
+	)
+	passes = _int_field(data, "passes", 0)
+	passes_completed = _int_field(data, "passes_completed", 0)
+	shots = _int_field(data, "shots", 0)
+	shots_on_target = _int_field(data, "shots_on_target", 0)
+	goals = _int_field(data, "goals", 0)
+	tackles = _int_field(data, "tackles", 0)
+	saves = _int_field(data, "saves", 0)
 	return self
+
+
+func _int_field(data: Dictionary, key: String, fallback: int) -> int:
+	var value: Variant = data.get(key, fallback)
+	return int(value) if value is int or value is float else fallback

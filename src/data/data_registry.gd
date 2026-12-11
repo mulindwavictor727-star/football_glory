@@ -19,7 +19,12 @@ func load_all(base_dir: String = "res://data") -> LoadResultData:
 		var tuning_data: Dictionary = _load_json(tuning_path, result.errors)
 		if not tuning_data.is_empty():
 			tuning = MatchTuningData.new().from_dict(tuning_data)
-			result.tuning = tuning
+			var tuning_errors: Array[String] = _validate_tuning(tuning)
+			if tuning_errors.is_empty():
+				result.tuning = tuning
+			else:
+				tuning = null
+				result.errors.append_array(tuning_errors)
 	else:
 		result.errors.append("missing tuning file: " + tuning_path)
 
@@ -72,25 +77,52 @@ func _load_directory(directory_path: String, result: LoadResultData, kind: Strin
 
 func _parse_entity(data: Dictionary, kind: String, result: LoadResultData) -> void:
 	if kind == "formation":
+		if (
+			not data.has("schema_version")
+			or not (data["schema_version"] is int or data["schema_version"] is float)
+		):
+			result.errors.append("formation has invalid schema_version")
+			return
 		var formation: FormationData = FormationData.new().from_dict(data)
 		var errors: Array[String] = _validate_formation(formation)
 		if errors.is_empty():
+			if formations.has(formation.id):
+				result.errors.append("duplicate formation id: " + formation.id)
+				return
 			formations[formation.id] = formation
 			result.formations.append(formation)
 		else:
 			result.errors.append_array(errors)
 	elif kind == "club":
+		if (
+			not data.has("schema_version")
+			or not (data["schema_version"] is int or data["schema_version"] is float)
+		):
+			result.errors.append("club has invalid schema_version")
+			return
 		var club: ClubData = ClubData.new().from_dict(data)
 		var errors: Array[String] = _validate_club(club)
 		if errors.is_empty():
+			if clubs.has(club.id):
+				result.errors.append("duplicate club id: " + club.id)
+				return
 			clubs[club.id] = club
 			result.clubs.append(club)
 		else:
 			result.errors.append_array(errors)
 	elif kind == "tactic":
+		if (
+			not data.has("schema_version")
+			or not (data["schema_version"] is int or data["schema_version"] is float)
+		):
+			result.errors.append("tactic has invalid schema_version")
+			return
 		var tactic: TacticalSetupData = TacticalSetupData.new().from_dict(data)
 		var errors: Array[String] = _validate_tactic(tactic)
 		if errors.is_empty():
+			if tactics.has(tactic.id):
+				result.errors.append("duplicate tactic id: " + tactic.id)
+				return
 			tactics[tactic.id] = tactic
 			result.tactics.append(tactic)
 		else:
@@ -115,22 +147,55 @@ func _load_json(path: String, errors: Array[String]) -> Dictionary:
 
 func _validate_formation(formation: FormationData) -> Array[String]:
 	var errors: Array[String] = []
+	if formation.schema_version != 1:
+		errors.append("formation %s has incompatible schema_version" % formation.id)
+	if not _valid_slug(formation.id):
+		errors.append("formation %s has invalid id" % formation.id)
 	if formation.slots.size() != 11:
 		errors.append("formation %s must contain 11 slots" % formation.id)
 	if not formation.slots.is_empty() and formation.slots[0].position_code != "GK":
 		errors.append("formation %s slot 0 must be GK" % formation.id)
+	var slot_indexes: Dictionary = {}
 	for slot: FormationSlotData in formation.slots:
+		if slot_indexes.has(slot.slot_index):
+			errors.append(
+				"formation %s has duplicate slot index %d" % [formation.id, slot.slot_index]
+			)
+		slot_indexes[slot.slot_index] = true
 		if slot.slot_index < 0 or slot.slot_index > 10:
 			errors.append("formation %s has invalid slot index" % formation.id)
 		if slot.anchor.x < 0.0 or slot.anchor.x > 1.0 or slot.anchor.y < 0.0 or slot.anchor.y > 1.0:
 			errors.append("formation %s has invalid anchor" % formation.id)
+		for duty: String in slot.allowed_duties:
+			if duty != "defend" and duty != "support" and duty != "attack":
+				errors.append("formation %s has invalid duty %s" % [formation.id, duty])
 	return errors
 
 
 func _validate_club(club: ClubData) -> Array[String]:
 	var errors: Array[String] = []
+	if club.schema_version != 1:
+		errors.append("club %s has incompatible schema_version" % club.id)
+	if not _valid_slug(club.id):
+		errors.append("club %s has invalid id" % club.id)
 	if club.players.size() < 11 or club.players.size() > 25:
 		errors.append("club %s must contain 11 to 25 players" % club.id)
+	if club.home_kit == null or club.away_kit == null:
+		errors.append("club %s requires home and away kits" % club.id)
+	if club.home_kit != null:
+		if (
+			not _valid_hex(club.home_kit.primary_hex)
+			or not _valid_hex(club.home_kit.secondary_hex)
+			or not _valid_hex(club.home_kit.number_hex)
+		):
+			errors.append("club %s has invalid home kit hex" % club.id)
+	if club.away_kit != null:
+		if (
+			not _valid_hex(club.away_kit.primary_hex)
+			or not _valid_hex(club.away_kit.secondary_hex)
+			or not _valid_hex(club.away_kit.number_hex)
+		):
+			errors.append("club %s has invalid away kit hex" % club.id)
 	var ids: Dictionary = {}
 	var shirts: Dictionary = {}
 	for player: PlayerData in club.players:
@@ -146,6 +211,27 @@ func _validate_club(club: ClubData) -> Array[String]:
 
 func _validate_player(player: PlayerData) -> Array[String]:
 	var errors: Array[String] = []
+	if player.schema_version != 1:
+		errors.append("player %s has incompatible schema_version" % player.id)
+	if not _valid_slug(player.id):
+		errors.append("player %s has invalid id" % player.id)
+	if player.shirt_number < 1 or player.shirt_number > 99:
+		errors.append("player %s has out of range shirt number" % player.id)
+	var allowed_positions: Dictionary = {
+		"GK": true,
+		"CB": true,
+		"FB": true,
+		"DM": true,
+		"CM": true,
+		"AM": true,
+		"W": true,
+		"ST": true,
+	}
+	if not allowed_positions.has(player.natural_position):
+		errors.append("player %s has invalid natural position" % player.id)
+	for position: String in player.secondary_positions:
+		if not allowed_positions.has(position):
+			errors.append("player %s has invalid secondary position %s" % [player.id, position])
 	for value: int in [
 		player.outfield_attrs.passing,
 		player.outfield_attrs.shooting,
@@ -188,8 +274,28 @@ func _validate_player(player: PlayerData) -> Array[String]:
 
 func _validate_tactic(tactic: TacticalSetupData) -> Array[String]:
 	var errors: Array[String] = []
+	if tactic.schema_version != 1:
+		errors.append("tactic %s has incompatible schema_version" % tactic.id)
+	if not _valid_slug(tactic.id):
+		errors.append("tactic %s has invalid id" % tactic.id)
+	if not _valid_slug(tactic.club_id):
+		errors.append("tactic %s has invalid club id" % tactic.id)
+	if not _valid_slug(tactic.formation_id):
+		errors.append("tactic %s has invalid formation id" % tactic.id)
 	if tactic.slots.size() != 11:
 		errors.append("tactic %s must contain 11 slots" % tactic.id)
+	if not tactic.slots.is_empty() and tactic.slots[0].position_code != "GK":
+		errors.append("tactic %s slot 0 must be GK" % tactic.id)
+	var slot_indexes: Dictionary = {}
+	var bench_ids: Dictionary = {}
+	for slot: TacticalSlotData in tactic.slots:
+		if slot_indexes.has(slot.slot_index):
+			errors.append("tactic %s has duplicate slot index" % tactic.id)
+		slot_indexes[slot.slot_index] = true
+		if slot.slot_index < 0 or slot.slot_index > 10:
+			errors.append("tactic %s has invalid slot index" % tactic.id)
+		if slot.duty != "defend" and slot.duty != "support" and slot.duty != "attack":
+			errors.append("tactic %s has invalid duty" % tactic.id)
 	var sliders: Array[int] = [
 		tactic.mentality,
 		tactic.passing_style,
@@ -204,10 +310,32 @@ func _validate_tactic(tactic: TacticalSetupData) -> Array[String]:
 			break
 	if tactic.bench_player_ids.size() > 7:
 		errors.append("tactic %s has more than 7 bench players" % tactic.id)
+	for bench_id: String in tactic.bench_player_ids:
+		if bench_ids.has(bench_id):
+			errors.append("tactic %s has duplicate bench player" % tactic.id)
+		bench_ids[bench_id] = true
 	return errors
 
 
 func _validate_cross_references(result: LoadResultData) -> void:
+	var global_player_ids: Dictionary = {}
+	for club_id: Variant in clubs:
+		var club: ClubData = clubs[club_id]
+		for player: PlayerData in club.players:
+			if global_player_ids.has(player.id):
+				result.errors.append("duplicate global player id: " + player.id)
+			global_player_ids[player.id] = true
+		if not club.default_setup_id.is_empty():
+			if not tactics.has(club.default_setup_id):
+				result.errors.append(
+					"club %s references unknown default setup %s" % [club.id, club.default_setup_id]
+				)
+			else:
+				var default_setup: TacticalSetupData = tactics[club.default_setup_id]
+				if default_setup.club_id != club.id:
+					result.errors.append(
+						"club %s default setup belongs to %s" % [club.id, default_setup.club_id]
+					)
 	for tactic_id: Variant in tactics:
 		var tactic: TacticalSetupData = tactics[tactic_id]
 		if not clubs.has(tactic.club_id):
@@ -249,3 +377,41 @@ func _validate_cross_references(result: LoadResultData) -> void:
 				result.errors.append(
 					"tactic %s bench player overlaps starter %s" % [tactic.id, bench_id]
 				)
+
+
+func _validate_tuning(tuning: MatchTuningData) -> Array[String]:
+	var errors: Array[String] = []
+	if tuning == null:
+		errors.append("missing match tuning")
+		return errors
+	if tuning.schema_version != 1:
+		errors.append("match tuning has incompatible schema_version")
+	if not _valid_slug(tuning.id):
+		errors.append("match tuning has invalid id")
+	if tuning.pitch_length_m <= 0.0 or tuning.pitch_width_m <= 0.0:
+		errors.append("match tuning has invalid pitch dimensions")
+	if tuning.goal_width_m <= 0.0 or tuning.half_duration_sec <= 0.0:
+		errors.append("match tuning has invalid goal or half duration")
+	if tuning.max_squad_size <= 0 or tuning.max_bench_size < 0:
+		errors.append("match tuning has invalid squad sizes")
+	if tuning.max_substitutions < 0:
+		errors.append("match tuning has invalid substitution limit")
+	if tuning.kit_clash_distance < 0.0:
+		errors.append("match tuning has invalid kit clash distance")
+	if tuning.sim_tick_hz <= 0 or tuning.ai_tick_hz <= 0:
+		errors.append("match tuning has invalid tick rates")
+	return errors
+
+
+func _valid_slug(id: String) -> bool:
+	if id.is_empty() or id.length() > 64:
+		return false
+	var regex: RegEx = RegEx.new()
+	regex.compile("^[a-z0-9][a-z0-9_-]{0,63}$")
+	return regex.search(id) != null
+
+
+func _valid_hex(value: String) -> bool:
+	var regex: RegEx = RegEx.new()
+	regex.compile("^#[0-9A-Fa-f]{6}$")
+	return regex.search(value) != null

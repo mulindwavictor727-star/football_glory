@@ -19,27 +19,40 @@ var ext: Dictionary = {}
 
 
 func from_dict(data: Dictionary) -> TacticalSetupData:
-	schema_version = int(data.get("schema_version", 1))
+	var schema_variant: Variant = data.get("schema_version", 1)
+	schema_version = int(schema_variant) if schema_variant is int or schema_variant is float else 1
 	id = str(data.get("id", ""))
 	name = str(data.get("name", ""))
 	club_id = str(data.get("club_id", ""))
 	formation_id = str(data.get("formation_id", ""))
-	is_custom = bool(data.get("is_custom", false))
-	mentality = int(data.get("mentality", 3))
-	passing_style = int(data.get("passing_style", 3))
-	attacking_width = int(data.get("attacking_width", 3))
-	pressing_intensity = int(data.get("pressing_intensity", 3))
-	defensive_line = int(data.get("defensive_line", 3))
-	compactness = int(data.get("compactness", 3))
-	ext = data.get("ext", {}).duplicate(true)
+	var is_custom_variant: Variant = data.get("is_custom", false)
+	is_custom = bool(is_custom_variant) if is_custom_variant is bool else false
+	mentality = _int_field(data, "mentality", 3)
+	passing_style = _int_field(data, "passing_style", 3)
+	attacking_width = _int_field(data, "attacking_width", 3)
+	pressing_intensity = _int_field(data, "pressing_intensity", 3)
+	defensive_line = _int_field(data, "defensive_line", 3)
+	compactness = _int_field(data, "compactness", 3)
+	var ext_value: Variant = data.get("ext", {})
+	ext = ext_value.duplicate(true) if ext_value is Dictionary else {}
 	slots.clear()
-	for slot_value: Variant in data.get("slots", []):
+	var slots_variant: Variant = data.get("slots", [])
+	var slot_values: Array = slots_variant if slots_variant is Array else []
+	for slot_value: Variant in slot_values:
 		if slot_value is Dictionary:
 			slots.append(TacticalSlotData.new().from_dict(slot_value))
 	bench_player_ids.clear()
-	for bench_id: Variant in data.get("bench_player_ids", []):
-		bench_player_ids.append(str(bench_id))
+	var bench_variant: Variant = data.get("bench_player_ids", [])
+	var bench_values: Array = bench_variant if bench_variant is Array else []
+	for bench_id: Variant in bench_values:
+		if bench_id is String:
+			bench_player_ids.append(bench_id)
 	return self
+
+
+func _int_field(data: Dictionary, key: String, fallback: int) -> int:
+	var value: Variant = data.get(key, fallback)
+	return int(value) if value is int or value is float else fallback
 
 
 func to_dict() -> Dictionary:

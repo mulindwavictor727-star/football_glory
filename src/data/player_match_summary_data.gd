@@ -27,10 +27,16 @@ func to_dict() -> Dictionary:
 func from_dict(data: Dictionary) -> PlayerMatchSummaryData:
 	player_id = str(data.get("player_id", ""))
 	team_id = str(data.get("team_id", ""))
-	rating = float(data.get("rating", 6.0))
-	goals = int(data.get("goals", 0))
-	assists = int(data.get("assists", 0))
-	passes_completed = int(data.get("passes_completed", 0))
-	shots = int(data.get("shots", 0))
-	tackles = int(data.get("tackles", 0))
+	var rating_variant: Variant = data.get("rating", 6.0)
+	rating = float(rating_variant) if rating_variant is int or rating_variant is float else 6.0
+	goals = _int_field(data, "goals", 0)
+	assists = _int_field(data, "assists", 0)
+	passes_completed = _int_field(data, "passes_completed", 0)
+	shots = _int_field(data, "shots", 0)
+	tackles = _int_field(data, "tackles", 0)
 	return self
+
+
+func _int_field(data: Dictionary, key: String, fallback: int) -> int:
+	var value: Variant = data.get(key, fallback)
+	return int(value) if value is int or value is float else fallback

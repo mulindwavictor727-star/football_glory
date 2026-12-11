@@ -9,10 +9,12 @@ var allowed_duties: Array[String] = []
 
 
 func from_dict(data: Dictionary) -> FormationSlotData:
-	slot_index = int(data.get("slot_index", 0))
+	var slot_variant: Variant = data.get("slot_index", 0)
+	slot_index = int(slot_variant) if slot_variant is int or slot_variant is float else 0
 	position_code = str(data.get("position_code", "GK"))
 	default_role_id = str(data.get("default_role_id", "gk"))
-	var anchor_value: Dictionary = data.get("anchor", {})
+	var anchor_variant: Variant = data.get("anchor", {})
+	var anchor_value: Dictionary = anchor_variant if anchor_variant is Dictionary else {}
 	anchor = Vector2(float(anchor_value.get("x", 0.0)), float(anchor_value.get("y", 0.5)))
 	allowed_duties.clear()
 	for duty: Variant in data.get("allowed_duties", []):

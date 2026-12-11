@@ -15,18 +15,23 @@ var composure: int = 50
 
 
 func from_dict(data: Dictionary) -> OutfieldAttrsData:
-	passing = int(data.get("passing", 50))
-	shooting = int(data.get("shooting", 50))
-	dribbling = int(data.get("dribbling", 50))
-	ball_control = int(data.get("ball_control", 50))
-	tackling = int(data.get("tackling", 50))
-	positioning = int(data.get("positioning", 50))
-	vision = int(data.get("vision", 50))
-	pace = int(data.get("pace", 50))
-	stamina = int(data.get("stamina", 50))
-	strength = int(data.get("strength", 50))
-	composure = int(data.get("composure", 50))
+	passing = _int_field(data, "passing", 50)
+	shooting = _int_field(data, "shooting", 50)
+	dribbling = _int_field(data, "dribbling", 50)
+	ball_control = _int_field(data, "ball_control", 50)
+	tackling = _int_field(data, "tackling", 50)
+	positioning = _int_field(data, "positioning", 50)
+	vision = _int_field(data, "vision", 50)
+	pace = _int_field(data, "pace", 50)
+	stamina = _int_field(data, "stamina", 50)
+	strength = _int_field(data, "strength", 50)
+	composure = _int_field(data, "composure", 50)
 	return self
+
+
+func _int_field(data: Dictionary, key: String, fallback: int) -> int:
+	var value: Variant = data.get(key, fallback)
+	return int(value) if value is int or value is float else fallback
 
 
 func to_dict() -> Dictionary:

@@ -5,7 +5,7 @@ var slot_index: int = 0
 var position_code: String = "GK"
 var player_id: String = ""
 var has_custom_anchor: bool = false
-var custom_anchor: Vector2 = Vector2.ZERO
+var custom_anchor: Vector2 = Vector2(0.0, 0.5)
 var role_id: String = "gk"
 var duty: String = "support"
 var stay_back: bool = false
@@ -15,11 +15,13 @@ var roam: bool = false
 
 
 func from_dict(data: Dictionary) -> TacticalSlotData:
-	slot_index = int(data.get("slot_index", 0))
+	var slot_variant: Variant = data.get("slot_index", 0)
+	slot_index = int(slot_variant) if slot_variant is int or slot_variant is float else 0
 	position_code = str(data.get("position_code", "GK"))
 	player_id = str(data.get("player_id", ""))
 	has_custom_anchor = bool(data.get("has_custom_anchor", false))
-	var anchor_value: Dictionary = data.get("custom_anchor", {})
+	var anchor_variant: Variant = data.get("custom_anchor", {})
+	var anchor_value: Dictionary = anchor_variant if anchor_variant is Dictionary else {}
 	custom_anchor = Vector2(float(anchor_value.get("x", 0.0)), float(anchor_value.get("y", 0.5)))
 	role_id = str(data.get("role_id", "gk"))
 	duty = str(data.get("duty", "support"))

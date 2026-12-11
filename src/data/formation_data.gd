@@ -12,9 +12,12 @@ func from_dict(data: Dictionary) -> FormationData:
 	schema_version = int(data.get("schema_version", 1))
 	id = str(data.get("id", ""))
 	name = str(data.get("name", ""))
-	ext = data.get("ext", {}).duplicate(true)
+	var ext_value: Variant = data.get("ext", {})
+	ext = ext_value.duplicate(true) if ext_value is Dictionary else {}
 	slots.clear()
-	for slot_value: Variant in data.get("slots", []):
+	var slots_variant: Variant = data.get("slots", [])
+	var slot_values: Array = slots_variant if slots_variant is Array else []
+	for slot_value: Variant in slot_values:
 		if slot_value is Dictionary:
 			slots.append(FormationSlotData.new().from_dict(slot_value))
 	return self

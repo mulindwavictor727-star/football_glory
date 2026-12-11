@@ -15,10 +15,10 @@ func _init(seed_value: int = 1) -> void:
 	master.seed = seed_value
 
 	ai = RandomNumberGenerator.new()
-	ai.seed = master.randi()
+	ai.seed = (master.randi() << 32) | master.randi()
 
 	ball = RandomNumberGenerator.new()
-	ball.seed = master.randi()
+	ball.seed = (master.randi() << 32) | master.randi()
 
 	events = RandomNumberGenerator.new()
-	events.seed = master.randi()
+	events.seed = (master.randi() << 32) | master.randi()

@@ -29,15 +29,22 @@ func to_dict() -> Dictionary:
 
 
 func from_dict(data: Dictionary) -> MatchEventData:
-	event_id = int(data.get("event_id", 0))
-	tick_index = int(data.get("tick_index", 0))
-	match_minute = int(data.get("match_minute", 0))
-	half = int(data.get("half", 1))
+	event_id = _int_field(data, "event_id", 0)
+	tick_index = _int_field(data, "tick_index", 0)
+	match_minute = _int_field(data, "match_minute", 0)
+	half = _int_field(data, "half", 1)
 	event_type = str(data.get("event_type", ""))
 	team_id = str(data.get("team_id", ""))
 	primary_player_id = str(data.get("primary_player_id", ""))
 	secondary_player_id = str(data.get("secondary_player_id", ""))
-	var pitch_value: Dictionary = data.get("pitch_pos", {})
+	var pitch_variant: Variant = data.get("pitch_pos", {})
+	var pitch_value: Dictionary = pitch_variant if pitch_variant is Dictionary else {}
 	pitch_pos = Vector2(float(pitch_value.get("x", 0.0)), float(pitch_value.get("y", 0.0)))
-	meta = data.get("meta", {}).duplicate(true)
+	var meta_variant: Variant = data.get("meta", {})
+	meta = meta_variant.duplicate(true) if meta_variant is Dictionary else {}
 	return self
+
+
+func _int_field(data: Dictionary, key: String, fallback: int) -> int:
+	var value: Variant = data.get(key, fallback)
+	return int(value) if value is int or value is float else fallback

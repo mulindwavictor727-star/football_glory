@@ -1,7 +1,7 @@
 # 0003. Design System and UI Foundation
 
 **Date**: 2026-12-07
-**Status**: Proposed
+**Status**: Accepted
 
 ## Summary
 
@@ -101,12 +101,12 @@ No persistent JSON schema or `user://` save format is added; this feature consum
 
 Ordered following **Tracer Bullet** slicing so the typed tokens, theme, and contrast core compile and render first, then shared components, pitch token view, shortcuts, documentation, and verification tests complete the foundation:
 
-1. [ ] Create `src/ui/theme/ui_tokens.gd`, `src/ui/theme/contrast_guard.gd`, `src/ui/theme/club_theme_palette.gd`, `src/ui/theme/ui_theme_context.gd`, and `src/ui/theme/ui_theme.gd` with palette/spacing/typography constants, WCAG contrast helpers, dynamic club theme switching/reversion, and safe `Assets/fonts/` loading with default font fallback, satisfies **AC-2**, **AC-3**, **AC-8**.
-2. [ ] Create `src/ui/input/ui_input_config.gd` and wire default `InputMap` registration (`Space`, `1` to `4`, `Esc`, `D`, focus navigation) cleanly into boot/UI initialization, satisfies **AC-6**.
-3. [ ] Implement shared base components under `src/ui/components/` (`panel_card.gd`, `action_button.gd`, `badge_pill.gd`, `stat_bar.gd`) and `src/ui/layout/responsive_shell.gd` (`>= 900px` desktop rail vs `< 900px` narrow bar, reacting live to `UiThemeContext`), satisfies **AC-4**, **AC-8**.
-4. [ ] Implement `src/render/player_token_view.gd` (`Node2D` pitch token with kit colors, turf contrast ring, shirt number, role group badge, and optional stamina/selection ring) plus a `Control` wrapper or preview support for UI boards, satisfies **AC-5**.
-5. [ ] Author `docs/design.md` capturing the Touchline visual language, token table, typography scale, contrast rules, component specs, player token anatomy, and shortcut reference, satisfies **AC-1**.
-6. [ ] Build `scenes/design_gallery.tscn` (`src/ui/design_gallery.gd`) showcasing tokens, `DataRegistry` club contrast pairings, live club theme switching across clubs and neutral screens, components, `PlayerTokenView` states, and viewport resizing, plus headless GUT tests in `tests/test_ui_foundation.gd`, satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**, **AC-5**, **AC-6**, **AC-7**, **AC-8**.
+1. [x] Create `src/ui/theme/ui_tokens.gd`, `src/ui/theme/contrast_guard.gd`, `src/ui/theme/club_theme_palette.gd`, `src/ui/theme/ui_theme_context.gd`, and `src/ui/theme/ui_theme.gd` with palette/spacing/typography constants, WCAG contrast helpers, dynamic club theme switching/reversion, and safe `Assets/fonts/` loading with default font fallback, satisfies **AC-2**, **AC-3**, **AC-8**.
+2. [x] Create `src/ui/input/ui_input_config.gd` and wire default `InputMap` registration (`Space`, `1` to `4`, `Esc`, `D`, focus navigation) cleanly into boot/UI initialization, satisfies **AC-6**.
+3. [x] Implement shared base components under `src/ui/components/` (`panel_card.gd`, `action_button.gd`, `badge_pill.gd`, `stat_bar.gd`) and `src/ui/layout/responsive_shell.gd` (`>= 900px` desktop rail vs `< 900px` narrow bar, reacting live to `UiThemeContext`), satisfies **AC-4**, **AC-8**.
+4. [x] Implement `src/render/player_token_view.gd` (`Node2D` pitch token with kit colors, turf contrast ring, shirt number, role group badge, and optional stamina/selection ring) plus a `Control` wrapper or preview support for UI boards, satisfies **AC-5**.
+5. [x] Author `docs/design.md` capturing the Touchline visual language, token table, typography scale, contrast rules, component specs, player token anatomy, and shortcut reference, satisfies **AC-1**.
+6. [x] Build `scenes/design_gallery.tscn` (`src/ui/design_gallery.gd`) showcasing tokens, `DataRegistry` club contrast pairings, live club theme switching across clubs and neutral screens, components, `PlayerTokenView` states, and viewport resizing, plus headless GUT tests in `tests/test_ui_foundation.gd`, satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**, **AC-5**, **AC-6**, **AC-7**, **AC-8**.
 
 ## Consequences
 

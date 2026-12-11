@@ -10,6 +10,7 @@ var _match_runner: MatchRunner
 
 
 func _ready() -> void:
+	UiInputConfig.register_default_actions()
 	_match_runner = MatchRunner.new()
 	_match_runner.name = "MatchRunner"
 	add_child(_match_runner)

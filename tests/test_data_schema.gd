@@ -178,12 +178,20 @@ func test_substitution_command_rejects_fifth_and_sixth_changes() -> void:
 	state.subs_used_home = 5
 	var tuning: MatchTuningData = MatchTuningData.new()
 	tuning.max_substitutions = 5
+	var setup: TacticalSetupData = TacticalSetupData.new()
+	setup.club_id = "test_club"
+	for index: int in range(11):
+		var slot: TacticalSlotData = TacticalSlotData.new()
+		slot.slot_index = index
+		slot.player_id = "player_%d" % index
+		setup.slots.append(slot)
+	setup.bench_player_ids = ["bench_1"]
 	var command: SubstitutionCommand = SubstitutionCommand.new()
 	command.team_id = "home"
 	command.out_player_id = "player_1"
-	command.in_player_id = "player_2"
+	command.in_player_id = "bench_1"
 
-	var errors: Array[String] = command.validate(state, tuning)
+	var errors: Array[String] = command.validate(state, setup, tuning)
 	assert_eq(errors.size(), 1)
 
 

@@ -11,14 +11,31 @@ func build(
 	seed: int
 ) -> MatchConfigResultData:
 	var result: MatchConfigResultData = MatchConfigResultData.new()
+	if (
+		home_club == null
+		or home_setup == null
+		or away_club == null
+		or away_setup == null
+		or tuning == null
+	):
+		result.errors = ["match config build received null input"]
+		return result
 	var errors: Array[String] = _validate_lineup(home_club, home_setup)
 	errors.append_array(_validate_lineup(away_club, away_setup))
+	if home_club.id == away_club.id:
+		errors.append("match config cannot use the same club twice")
+	var home_player_ids: Dictionary = {}
+	for player: PlayerData in home_club.players:
+		home_player_ids[player.id] = true
+	for player: PlayerData in away_club.players:
+		if home_player_ids.has(player.id):
+			errors.append("match config contains shared player id %s" % player.id)
 	if not errors.is_empty():
 		result.errors = errors
 		return result
 
 	var config: MatchConfigData = MatchConfigData.new()
-	config.match_id = "%d_%d" % [seed, Time.get_unix_time_from_system()]
+	config.match_id = "%s_vs_%s_%d" % [home_club.id, away_club.id, absi(seed)]
 	config.master_seed = seed
 	config.home_club_id = home_club.id
 	config.away_club_id = away_club.id
@@ -41,12 +58,30 @@ func build(
 
 func _validate_lineup(club: ClubData, setup: TacticalSetupData) -> Array[String]:
 	var errors: Array[String] = []
+	if club == null:
+		errors.append("match lineup club is null")
+		return errors
+	if setup == null:
+		errors.append("match lineup setup is null")
+		return errors
 	if setup.club_id != club.id:
 		errors.append("setup club id does not match club")
 	if setup.slots.size() != 11:
 		errors.append("match lineup must contain exactly 11 starters")
 	var ids: Dictionary = {}
 	for slot: TacticalSlotData in setup.slots:
+		if slot.slot_index < 0 or slot.slot_index > 10:
+			errors.append("match lineup has invalid slot index")
+		if slot.has_custom_anchor:
+			if not is_finite(slot.custom_anchor.x) or not is_finite(slot.custom_anchor.y):
+				errors.append("match lineup has invalid custom anchor")
+			elif (
+				slot.custom_anchor.x < 0.0
+				or slot.custom_anchor.x > 1.0
+				or slot.custom_anchor.y < 0.0
+				or slot.custom_anchor.y > 1.0
+			):
+				errors.append("match lineup has invalid custom anchor")
 		if ids.has(slot.player_id):
 			errors.append("match lineup contains duplicate starter %s" % slot.player_id)
 		ids[slot.player_id] = true
@@ -69,6 +104,8 @@ func _validate_lineup(club: ClubData, setup: TacticalSetupData) -> Array[String]
 
 
 func _kit_clash(home_kit: KitPaletteData, away_kit: KitPaletteData, clash_distance: float) -> bool:
+	if home_kit == null or away_kit == null:
+		return false
 	var home_rgb: Array[int] = _hex_rgb(home_kit.primary_hex)
 	var away_rgb: Array[int] = _hex_rgb(away_kit.primary_hex)
 	var dr: float = float(home_rgb[0] - away_rgb[0]) / 255.0
@@ -81,6 +118,10 @@ func _kit_clash(home_kit: KitPaletteData, away_kit: KitPaletteData, clash_distan
 func _hex_rgb(hex_value: String) -> Array[int]:
 	var clean: String = hex_value.trim_prefix("#")
 	if clean.length() != 6:
+		return [0, 0, 0]
+	var regex: RegEx = RegEx.new()
+	regex.compile("^[0-9A-Fa-f]{6}$")
+	if regex.search(clean) == null:
 		return [0, 0, 0]
 	return [
 		("0x" + clean.substr(0, 2)).hex_to_int(),

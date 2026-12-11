@@ -15,6 +15,7 @@ func init(root_directory: String = "user://") -> void:
 	root_dir = root_directory
 	ensure_directory("tactics")
 	ensure_directory("reports")
+	_refresh_built_in_tactic_ids()
 
 
 func ensure_directory(relative_path: String) -> bool:
@@ -41,21 +42,54 @@ func save_tactic(setup: TacticalSetupData) -> SaveResultData:
 
 func _validate_custom_setup(setup: TacticalSetupData) -> Array[String]:
 	var errors: Array[String] = []
+	if setup == null:
+		errors.append("tactical setup is required")
+		return errors
+	if setup.schema_version != 1:
+		errors.append("unsupported tactical setup schema")
 	if not _valid_slug(setup.id):
 		errors.append("invalid tactical setup id")
 	if not setup.is_custom:
 		errors.append("only custom tactical setups may be saved")
+	if setup.club_id.is_empty():
+		errors.append("custom tactical setup club id is required")
 	if _built_in_tactic_ids.has(setup.id):
 		errors.append("built in tactical setup ids cannot be overwritten")
+	var sliders: Array[int] = [
+		setup.mentality,
+		setup.passing_style,
+		setup.attacking_width,
+		setup.pressing_intensity,
+		setup.defensive_line,
+		setup.compactness,
+	]
+	for slider: int in sliders:
+		if slider < 1 or slider > 5:
+			errors.append("custom tactical setup has out of range tactical slider")
+			break
 	if setup.slots.size() != 11:
 		errors.append("custom tactical setup must contain 11 slots")
 		return errors
 	var bench_ids: Dictionary = {}
 	var starter_ids: Dictionary = {}
 	for slot: TacticalSlotData in setup.slots:
+		if slot.slot_index < 0 or slot.slot_index > 10:
+			errors.append("custom tactical setup has invalid slot index")
+		if slot.has_custom_anchor:
+			if (
+				not is_finite(slot.custom_anchor.x)
+				or not is_finite(slot.custom_anchor.y)
+				or slot.custom_anchor.x < 0.0
+				or slot.custom_anchor.x > 1.0
+				or slot.custom_anchor.y < 0.0
+				or slot.custom_anchor.y > 1.0
+			):
+				errors.append("custom tactical setup has invalid custom anchor")
 		if starter_ids.has(slot.player_id):
 			errors.append("custom tactical setup contains duplicate starter")
 		starter_ids[slot.player_id] = true
+	if setup.bench_player_ids.size() > 7:
+		errors.append("custom tactical setup exceeds maximum bench size")
 	for bench_id: String in setup.bench_player_ids:
 		if bench_ids.has(bench_id):
 			errors.append("custom tactical setup contains duplicate bench player")
@@ -134,42 +168,63 @@ func list_match_reports() -> LoadResultData:
 
 func _load_tactic(path: String, warnings: Array[String]) -> Variant:
 	var content: String = FileAccess.get_file_as_string(path)
+	var setup: Variant = null
 	if content.is_empty():
 		warnings.append("skipped empty tactic file: " + path)
-		return null
-	var parser: JSON = JSON.new()
-	if parser.parse(content) != OK:
-		warnings.append("skipped corrupt tactic file: " + path)
-		return null
-	var parsed: Variant = parser.data
-	if not parsed is Dictionary:
-		warnings.append("skipped corrupt tactic file: " + path)
-		return null
-	var data: Dictionary = parsed
-	if int(data.get("schema_version", -1)) != 1:
-		warnings.append("skipped incompatible tactic file: " + path)
-		return null
-	return TacticalSetupData.new().from_dict(data)
+	else:
+		var parser: JSON = JSON.new()
+		if parser.parse(content) != OK:
+			warnings.append("skipped corrupt tactic file: " + path)
+		else:
+			var parsed: Variant = parser.data
+			if not parsed is Dictionary:
+				warnings.append("skipped corrupt tactic file: " + path)
+			else:
+				var data: Dictionary = parsed
+				var valid_schema: bool = (
+					data.has("schema_version")
+					and (data["schema_version"] is int or data["schema_version"] is float)
+					and int(data["schema_version"]) == 1
+				)
+				if not valid_schema:
+					warnings.append("skipped incompatible tactic file: " + path)
+				else:
+					var loaded_setup: TacticalSetupData = TacticalSetupData.new().from_dict(data)
+					var setup_errors: Array[String] = _validate_custom_setup(loaded_setup)
+					if setup_errors.is_empty():
+						setup = loaded_setup
+					else:
+						warnings.append("skipped invalid tactic file: " + path)
+	return setup
 
 
 func _load_report(path: String, warnings: Array[String]) -> Variant:
 	var content: String = FileAccess.get_file_as_string(path)
+	var report: Variant = null
 	if content.is_empty():
 		warnings.append("skipped empty report file: " + path)
-		return null
-	var parser: JSON = JSON.new()
-	if parser.parse(content) != OK:
-		warnings.append("skipped corrupt report file: " + path)
-		return null
-	var parsed: Variant = parser.data
-	if not parsed is Dictionary:
-		warnings.append("skipped corrupt report file: " + path)
-		return null
-	var data: Dictionary = parsed
-	if int(data.get("schema_version", -1)) != 1:
-		warnings.append("skipped incompatible report file: " + path)
-		return null
-	return MatchReportData.new().from_dict(data)
+	else:
+		var parser: JSON = JSON.new()
+		if parser.parse(content) != OK:
+			warnings.append("skipped corrupt report file: " + path)
+		else:
+			var parsed: Variant = parser.data
+			if not parsed is Dictionary:
+				warnings.append("skipped corrupt report file: " + path)
+			else:
+				var data: Dictionary = parsed
+				var valid_schema: bool = (
+					data.has("schema_version")
+					and (data["schema_version"] is int or data["schema_version"] is float)
+					and int(data["schema_version"]) == 1
+				)
+				if not valid_schema:
+					warnings.append("skipped incompatible report file: " + path)
+				elif not data.get("ext", {}) is Dictionary:
+					warnings.append("skipped invalid report file: " + path)
+				else:
+					report = MatchReportData.new().from_dict(data)
+	return report
 
 
 func _atomic_write(path: String, content: String) -> bool:
@@ -180,11 +235,16 @@ func _atomic_write(path: String, content: String) -> bool:
 		return false
 	tmp_file.store_string(content)
 	tmp_file.flush()
+	if tmp_file.get_error() != OK:
+		tmp_file.close()
+		return false
 	tmp_file.close()
 	if FileAccess.file_exists(path):
 		if FileAccess.file_exists(bak_path):
-			DirAccess.remove_absolute(bak_path)
-		DirAccess.rename_absolute(path, bak_path)
+			if DirAccess.remove_absolute(bak_path) != OK:
+				return false
+		if DirAccess.rename_absolute(path, bak_path) != OK:
+			return false
 	if DirAccess.rename_absolute(tmp_path, path) != OK:
 		if FileAccess.file_exists(bak_path):
 			DirAccess.rename_absolute(bak_path, path)
@@ -198,3 +258,21 @@ func _valid_slug(id: String) -> bool:
 	var regex: RegEx = RegEx.new()
 	regex.compile("^[a-z0-9][a-z0-9_-]{0,63}$")
 	return regex.search(id) != null
+
+
+func _refresh_built_in_tactic_ids() -> void:
+	var directory: DirAccess = DirAccess.open("res://data/tactics")
+	if directory == null:
+		return
+	directory.list_dir_begin()
+	var file_name: String = directory.get_next()
+	while not file_name.is_empty():
+		if not file_name.begins_with(".") and file_name.ends_with(".json"):
+			var parser: JSON = JSON.new()
+			var path: String = "res://data/tactics/" + file_name
+			if parser.parse(FileAccess.get_file_as_string(path)) == OK:
+				var data: Variant = parser.data
+				if data is Dictionary and data.has("id") and data["id"] is String:
+					_built_in_tactic_ids[data["id"]] = true
+		file_name = directory.get_next()
+	directory.list_dir_end()

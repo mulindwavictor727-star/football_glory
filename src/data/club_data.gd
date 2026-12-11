@@ -6,25 +6,35 @@ var id: String = ""
 var name: String = ""
 var short_name: String = ""
 var style_tag: String = ""
-var home_kit: KitPaletteData = null
-var away_kit: KitPaletteData = null
+var home_kit: KitPaletteData = KitPaletteData.new()
+var away_kit: KitPaletteData = KitPaletteData.new()
 var players: Array[PlayerData] = []
 var default_setup_id: String = ""
 var ext: Dictionary = {}
 
 
 func from_dict(data: Dictionary) -> ClubData:
-	schema_version = int(data.get("schema_version", 1))
+	var schema_variant: Variant = data.get("schema_version", 1)
+	schema_version = int(schema_variant) if schema_variant is int or schema_variant is float else 1
 	id = str(data.get("id", ""))
 	name = str(data.get("name", ""))
 	short_name = str(data.get("short_name", ""))
 	style_tag = str(data.get("style_tag", ""))
-	home_kit = KitPaletteData.new().from_dict(data.get("home_kit", {}))
-	away_kit = KitPaletteData.new().from_dict(data.get("away_kit", {}))
+	var home_kit_variant: Variant = data.get("home_kit", {})
+	home_kit = KitPaletteData.new().from_dict(
+		home_kit_variant if home_kit_variant is Dictionary else {}
+	)
+	var away_kit_variant: Variant = data.get("away_kit", {})
+	away_kit = KitPaletteData.new().from_dict(
+		away_kit_variant if away_kit_variant is Dictionary else {}
+	)
 	default_setup_id = str(data.get("default_setup_id", ""))
-	ext = data.get("ext", {}).duplicate(true)
+	var ext_value: Variant = data.get("ext", {})
+	ext = ext_value.duplicate(true) if ext_value is Dictionary else {}
 	players.clear()
-	for player_value: Variant in data.get("players", []):
+	var players_variant: Variant = data.get("players", [])
+	var player_values: Array = players_variant if players_variant is Array else []
+	for player_value: Variant in player_values:
 		if player_value is Dictionary:
 			players.append(PlayerData.new().from_dict(player_value))
 	return self

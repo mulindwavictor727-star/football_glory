@@ -20,23 +20,35 @@ var ext: Dictionary = {}
 
 
 func from_dict(data: Dictionary) -> MatchTuningData:
-	schema_version = int(data.get("schema_version", 1))
+	var schema_variant: Variant = data.get("schema_version", 1)
+	schema_version = int(schema_variant) if schema_variant is int or schema_variant is float else 1
 	id = str(data.get("id", "default"))
-	pitch_length_m = float(data.get("pitch_length_m", 105.0))
-	pitch_width_m = float(data.get("pitch_width_m", 68.0))
-	goal_width_m = float(data.get("goal_width_m", 7.32))
-	half_duration_sec = float(data.get("half_duration_sec", 300.0))
-	max_squad_size = int(data.get("max_squad_size", 25))
-	max_bench_size = int(data.get("max_bench_size", 7))
-	max_substitutions = int(data.get("max_substitutions", 5))
-	kit_clash_distance = float(data.get("kit_clash_distance", 0.35))
-	ball_drag = float(data.get("ball_drag", 0.0))
-	ball_bounce = float(data.get("ball_bounce", 0.0))
-	stamina_drain_rate = float(data.get("stamina_drain_rate", 0.0))
-	sim_tick_hz = int(data.get("sim_tick_hz", 30))
-	ai_tick_hz = int(data.get("ai_tick_hz", 10))
-	ext = data.get("ext", {}).duplicate(true)
+	pitch_length_m = _float_field(data, "pitch_length_m", 105.0)
+	pitch_width_m = _float_field(data, "pitch_width_m", 68.0)
+	goal_width_m = _float_field(data, "goal_width_m", 7.32)
+	half_duration_sec = _float_field(data, "half_duration_sec", 300.0)
+	max_squad_size = _int_field(data, "max_squad_size", 25)
+	max_bench_size = _int_field(data, "max_bench_size", 7)
+	max_substitutions = _int_field(data, "max_substitutions", 5)
+	kit_clash_distance = _float_field(data, "kit_clash_distance", 0.35)
+	ball_drag = _float_field(data, "ball_drag", 0.0)
+	ball_bounce = _float_field(data, "ball_bounce", 0.0)
+	stamina_drain_rate = _float_field(data, "stamina_drain_rate", 0.0)
+	sim_tick_hz = _int_field(data, "sim_tick_hz", 30)
+	ai_tick_hz = _int_field(data, "ai_tick_hz", 10)
+	var ext_value: Variant = data.get("ext", {})
+	ext = ext_value.duplicate(true) if ext_value is Dictionary else {}
 	return self
+
+
+func _int_field(data: Dictionary, key: String, fallback: int) -> int:
+	var value: Variant = data.get(key, fallback)
+	return int(value) if value is int or value is float else fallback
+
+
+func _float_field(data: Dictionary, key: String, fallback: float) -> float:
+	var value: Variant = data.get(key, fallback)
+	return float(value) if value is int or value is float else fallback
 
 
 func to_dict() -> Dictionary:
