@@ -129,10 +129,15 @@ func delete_tactic(id: String) -> bool:
 		return false
 	if _built_in_tactic_ids.has(id):
 		return false
-	var path: String = root_dir.path_join("tactics").path_join(id + ".json")
-	if not FileAccess.file_exists(path):
-		return false
-	return DirAccess.remove_absolute(path) == OK
+	var base_path: String = root_dir.path_join("tactics").path_join(id)
+	var removed: bool = false
+	for suffix: String in [".json", ".json.bak", ".json.tmp"]:
+		var path: String = base_path + suffix
+		if FileAccess.file_exists(path):
+			if DirAccess.remove_absolute(path) != OK:
+				return false
+			removed = true
+	return removed
 
 
 func save_match_report(report: MatchReportData) -> SaveResultData:
@@ -236,7 +241,7 @@ func _load_report(path: String, warnings: Array[String]) -> Variant:
 
 
 func _validate_tactic_dict(data: Dictionary) -> bool:
-	if data.has("ext") and not data["ext"] is Dictionary:
+	if not _validate_tactic_scalars(data):
 		return false
 	var slots_variant: Variant = data.get("slots", [])
 	if not slots_variant is Array:
@@ -245,10 +250,60 @@ func _validate_tactic_dict(data: Dictionary) -> bool:
 		if not slot_value is Dictionary:
 			return false
 		var slot_dict: Dictionary = slot_value
-		if slot_dict.has("custom_anchor") and not slot_dict["custom_anchor"] is Dictionary:
+		if not _validate_tactic_slot_dict(slot_dict):
 			return false
 	var bench_variant: Variant = data.get("bench_player_ids", [])
 	return bench_variant is Array
+
+
+func _validate_tactic_scalars(data: Dictionary) -> bool:
+	if data.has("ext") and not data["ext"] is Dictionary:
+		return false
+	for string_key: String in ["id", "name", "club_id", "formation_id"]:
+		if data.has(string_key) and not data[string_key] is String:
+			return false
+	if data.has("is_custom") and not data["is_custom"] is bool:
+		return false
+	for slider_key: String in [
+		"mentality",
+		"passing_style",
+		"attacking_width",
+		"pressing_intensity",
+		"defensive_line",
+		"compactness",
+	]:
+		if data.has(slider_key) and not (data[slider_key] is int or data[slider_key] is float):
+			return false
+	return true
+
+
+func _validate_tactic_slot_dict(slot: Dictionary) -> bool:
+	for string_key: String in ["position_code", "player_id", "role_id", "duty"]:
+		if slot.has(string_key) and not slot[string_key] is String:
+			return false
+	for flag_key: String in [
+		"has_custom_anchor",
+		"stay_back",
+		"get_forward",
+		"press_more",
+		"roam",
+	]:
+		if slot.has(flag_key) and not slot[flag_key] is bool:
+			return false
+	if slot.has("slot_index") and not (slot["slot_index"] is int or slot["slot_index"] is float):
+		return false
+	if slot.has("custom_anchor"):
+		var anchor: Variant = slot["custom_anchor"]
+		if not anchor is Dictionary:
+			return false
+		var anchor_dict: Dictionary = anchor
+		for axis: String in ["x", "y"]:
+			if (
+				anchor_dict.has(axis)
+				and not (anchor_dict[axis] is int or anchor_dict[axis] is float)
+			):
+				return false
+	return true
 
 
 func _validate_report_dict(data: Dictionary) -> bool:
@@ -263,6 +318,20 @@ func _validate_report_dict(data: Dictionary) -> bool:
 			return false
 		for item: Variant in list_variant:
 			if not item is Dictionary:
+				return false
+			if list_key == "key_events":
+				var event_dict: Dictionary = item
+				if not _validate_match_event_dict(event_dict):
+					return false
+	return true
+
+
+func _validate_match_event_dict(event: Dictionary) -> bool:
+	var pitch: Variant = event.get("pitch_pos", {})
+	if pitch is Dictionary:
+		var pitch_dict: Dictionary = pitch
+		for axis: String in ["x", "y"]:
+			if pitch_dict.has(axis) and not (pitch_dict[axis] is int or pitch_dict[axis] is float):
 				return false
 	return true
 

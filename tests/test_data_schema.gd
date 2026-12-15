@@ -383,6 +383,13 @@ func test_data_registry_rejects_missing_and_unsupported_schema_versions() -> voi
 	assert_false(missing_result.errors.is_empty())
 	assert_eq(missing_result.formations.size(), 0)
 
+	var fractional_result: LoadResultData = LoadResultData.new()
+	registry._parse_entity(
+		{"id": "fractional", "schema_version": 1.5, "slots": []}, "formation", fractional_result
+	)
+	assert_false(fractional_result.errors.is_empty())
+	assert_eq(fractional_result.formations.size(), 0)
+
 	var valid_path: String = "res://data/formations/4-4-2.json"
 	var parser: JSON = JSON.new()
 	assert_eq(parser.parse(FileAccess.get_file_as_string(valid_path)), OK)
@@ -411,6 +418,18 @@ func test_data_registry_rejects_invalid_nested_field_types() -> void:
 		{"id": "bad_club", "schema_version": 1, "ext": null}, "club", club_result
 	)
 	assert_false(club_result.errors.is_empty())
+
+	var club_path: String = "res://data/clubs/harbor_fc.json"
+	var club_parser: JSON = JSON.new()
+	assert_eq(club_parser.parse(FileAccess.get_file_as_string(club_path)), OK)
+	var club_data: Dictionary = club_parser.data
+	var players: Array = club_data["players"]
+	var first_player: Dictionary = players[0]
+	first_player.erase("schema_version")
+	var player_result: LoadResultData = LoadResultData.new()
+	registry._parse_entity(club_data, "club", player_result)
+	assert_false(player_result.errors.is_empty())
+	assert_eq(player_result.clubs.size(), 0)
 
 
 # covers: AC-5
@@ -573,3 +592,94 @@ func test_save_repository_recovers_backup_only_saves() -> void:
 	assert_eq(recovered_reports.items.size(), 1)
 	var loaded_report: MatchReportData = recovered_reports.items[0] as MatchReportData
 	assert_eq(loaded_report.match_id, "recovery_match")
+
+
+# covers: AC-4, AC-6
+func test_delete_tactic_removes_backup_and_tmp_recovery_files() -> void:
+	var root: String = "user://test_delete_tactic"
+	var repository: SaveRepository = SaveRepository.new()
+	repository.init(root)
+
+	var registry: DataRegistry = DataRegistry.new()
+	registry.load_all("res://data")
+	var setup: TacticalSetupData = registry.get_tactic("harbor_fc_442").clone()
+	setup.id = "doomed_tactic"
+	setup.is_custom = true
+	assert_true(repository.save_tactic(setup).ok)
+	setup.mentality = 5
+	assert_true(repository.save_tactic(setup).ok)
+
+	var tactic_json: String = root.path_join("tactics").path_join("doomed_tactic.json")
+	assert_true(FileAccess.file_exists(tactic_json + ".bak"))
+
+	assert_true(repository.delete_tactic("doomed_tactic"))
+	assert_false(FileAccess.file_exists(tactic_json))
+	assert_false(FileAccess.file_exists(tactic_json + ".bak"))
+	assert_false(FileAccess.file_exists(tactic_json + ".tmp"))
+
+	var loaded: LoadResultData = repository.load_tactics()
+	assert_eq(loaded.tactics.size(), 0)
+	assert_false(FileAccess.file_exists(tactic_json))
+
+
+# covers: AC-4, AC-6
+func test_save_repository_skips_damaged_scalar_and_point_fields() -> void:
+	var root: String = "user://test_damaged_scalar_saves"
+	var repository: SaveRepository = SaveRepository.new()
+	repository.init(root)
+
+	var tactic_path: String = root.path_join("tactics").path_join("bad_flags.json")
+	var tactic_file: FileAccess = FileAccess.open(tactic_path, FileAccess.WRITE)
+	(
+		tactic_file
+		. store_string(
+			(
+				JSON
+				. stringify(
+					{
+						"schema_version": 1,
+						"id": "bad_flags",
+						"club_id": "harbor_fc",
+						"is_custom": true,
+						"slots":
+						[
+							{
+								"slot_index": 0,
+								"roam": "yes",
+								"custom_anchor": {"x": [], "y": 0.5},
+							}
+						],
+						"bench_player_ids": [],
+					}
+				)
+			)
+		)
+	)
+	tactic_file.close()
+
+	var report_path: String = root.path_join("reports").path_join("bad_event.json")
+	var report_file: FileAccess = FileAccess.open(report_path, FileAccess.WRITE)
+	(
+		report_file
+		. store_string(
+			(
+				JSON
+				. stringify(
+					{
+						"schema_version": 1,
+						"match_id": "bad_event",
+						"key_events": [{"event_id": 1, "pitch_pos": {"x": {}, "y": 0.0}}],
+					}
+				)
+			)
+		)
+	)
+	report_file.close()
+
+	var tactics: LoadResultData = repository.load_tactics()
+	assert_eq(tactics.tactics.size(), 0)
+	assert_false(tactics.warnings.is_empty())
+
+	var reports: LoadResultData = repository.list_match_reports()
+	assert_eq(reports.items.size(), 0)
+	assert_false(reports.warnings.is_empty())

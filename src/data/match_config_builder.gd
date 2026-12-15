@@ -116,9 +116,13 @@ static func _generate_match_id(home_club_id: String, away_club_id: String) -> St
 	var base: String = (
 		"match_%s_%s" % [_slug_component(home_club_id), _slug_component(away_club_id)]
 	)
-	if base.length() > 48:
-		base = base.substr(0, 48)
-	return "%s_%d" % [base, _match_id_serial]
+	var suffix: String = (
+		"_%d_%d" % [int(Time.get_unix_time_from_system() * 1000.0), _match_id_serial]
+	)
+	var max_base_len: int = 64 - suffix.length()
+	if base.length() > max_base_len:
+		base = base.substr(0, maxi(1, max_base_len))
+	return base + suffix
 
 
 static func _slug_component(value: String) -> String:

@@ -124,7 +124,7 @@ func _parse_entity(data: Dictionary, kind: String, result: LoadResultData) -> vo
 
 func _has_supported_schema_version(data: Dictionary) -> bool:
 	var schema_variant: Variant = data.get("schema_version")
-	return (schema_variant is int or schema_variant is float) and int(schema_variant) == 1
+	return (schema_variant is int or schema_variant is float) and schema_variant == 1
 
 
 func _raw_types_supported(data: Dictionary, kind: String) -> bool:
@@ -155,6 +155,9 @@ func _club_raw_types_supported(data: Dictionary) -> bool:
 	for player_value: Variant in players_variant:
 		if not player_value is Dictionary:
 			return false
+		var player_dict: Dictionary = player_value
+		if not _has_supported_schema_version(player_dict):
+			return false
 	return true
 
 
@@ -168,12 +171,50 @@ func _slots_raw_types_supported(
 			return false
 		var slot_dict: Dictionary = slot_value
 		var anchor_variant: Variant = slot_dict.get(anchor_key, {})
-		if anchor_key != "" and not anchor_variant is Dictionary:
+		if anchor_key != "" and not _anchor_raw_types_supported(anchor_variant):
+			return false
+		if not _slot_raw_fields_supported(slot_dict):
 			return false
 		if list_key != "":
 			var list_variant: Variant = slot_dict.get(list_key, [])
 			if not list_variant is Array:
 				return false
+	return true
+
+
+func _anchor_raw_types_supported(anchor_variant: Variant) -> bool:
+	if not anchor_variant is Dictionary:
+		return false
+	return _point_raw_types_supported(anchor_variant)
+
+
+func _slot_raw_fields_supported(slot: Dictionary) -> bool:
+	for string_key: String in [
+		"position_code",
+		"player_id",
+		"role_id",
+		"duty",
+		"default_role_id",
+	]:
+		if slot.has(string_key) and not slot[string_key] is String:
+			return false
+	for flag_key: String in [
+		"has_custom_anchor",
+		"stay_back",
+		"get_forward",
+		"press_more",
+		"roam",
+	]:
+		if slot.has(flag_key) and not slot[flag_key] is bool:
+			return false
+	return true
+
+
+func _point_raw_types_supported(point_variant: Variant) -> bool:
+	var point: Dictionary = point_variant
+	for axis: String in ["x", "y"]:
+		if point.has(axis) and not (point[axis] is int or point[axis] is float):
+			return false
 	return true
 
 
