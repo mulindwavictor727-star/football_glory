@@ -19,6 +19,14 @@ func set_variant(value: Variant) -> void:
 		_apply_variant()
 
 
+func apply_palette(palette: ClubThemePalette) -> void:
+	if palette == null:
+		return
+	accent_color = palette.accent
+	if is_inside_tree():
+		_apply_variant()
+
+
 func _apply_variant() -> void:
 	match variant:
 		Variant.PRIMARY:

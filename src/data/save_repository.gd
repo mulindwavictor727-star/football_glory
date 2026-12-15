@@ -72,9 +72,13 @@ func _validate_custom_setup(setup: TacticalSetupData) -> Array[String]:
 		return errors
 	var bench_ids: Dictionary = {}
 	var starter_ids: Dictionary = {}
+	var slot_indexes: Dictionary = {}
 	for slot: TacticalSlotData in setup.slots:
 		if slot.slot_index < 0 or slot.slot_index > 10:
 			errors.append("custom tactical setup has invalid slot index")
+		if slot_indexes.has(slot.slot_index):
+			errors.append("custom tactical setup has duplicate slot index")
+		slot_indexes[slot.slot_index] = true
 		if slot.has_custom_anchor:
 			if (
 				not is_finite(slot.custom_anchor.x)
@@ -102,6 +106,7 @@ func _validate_custom_setup(setup: TacticalSetupData) -> Array[String]:
 func load_tactics(club_id: String = "") -> LoadResultData:
 	var result: LoadResultData = LoadResultData.new()
 	var directory_path: String = root_dir.path_join("tactics")
+	_recover_interrupted_saves(directory_path)
 	var directory: DirAccess = DirAccess.open(directory_path)
 	if directory == null:
 		return result
@@ -151,6 +156,7 @@ func save_match_report(report: MatchReportData) -> SaveResultData:
 func list_match_reports() -> LoadResultData:
 	var result: LoadResultData = LoadResultData.new()
 	var directory_path: String = root_dir.path_join("reports")
+	_recover_interrupted_saves(directory_path)
 	var directory: DirAccess = DirAccess.open(directory_path)
 	if directory == null:
 		return result
@@ -188,6 +194,8 @@ func _load_tactic(path: String, warnings: Array[String]) -> Variant:
 				)
 				if not valid_schema:
 					warnings.append("skipped incompatible tactic file: " + path)
+				elif not _validate_tactic_dict(data):
+					warnings.append("skipped invalid tactic file: " + path)
 				else:
 					var loaded_setup: TacticalSetupData = TacticalSetupData.new().from_dict(data)
 					var setup_errors: Array[String] = _validate_custom_setup(loaded_setup)
@@ -220,11 +228,71 @@ func _load_report(path: String, warnings: Array[String]) -> Variant:
 				)
 				if not valid_schema:
 					warnings.append("skipped incompatible report file: " + path)
-				elif not data.get("ext", {}) is Dictionary:
+				elif not _validate_report_dict(data):
 					warnings.append("skipped invalid report file: " + path)
 				else:
 					report = MatchReportData.new().from_dict(data)
 	return report
+
+
+func _validate_tactic_dict(data: Dictionary) -> bool:
+	if data.has("ext") and not data["ext"] is Dictionary:
+		return false
+	var slots_variant: Variant = data.get("slots", [])
+	if not slots_variant is Array:
+		return false
+	for slot_value: Variant in slots_variant:
+		if not slot_value is Dictionary:
+			return false
+		var slot_dict: Dictionary = slot_value
+		if slot_dict.has("custom_anchor") and not slot_dict["custom_anchor"] is Dictionary:
+			return false
+	var bench_variant: Variant = data.get("bench_player_ids", [])
+	return bench_variant is Array
+
+
+func _validate_report_dict(data: Dictionary) -> bool:
+	if data.has("ext") and not data["ext"] is Dictionary:
+		return false
+	for stats_key: String in ["home_stats", "away_stats"]:
+		if not data.get(stats_key, {}) is Dictionary:
+			return false
+	for list_key: String in ["player_ratings", "key_events"]:
+		var list_variant: Variant = data.get(list_key, [])
+		if not list_variant is Array:
+			return false
+		for item: Variant in list_variant:
+			if not item is Dictionary:
+				return false
+	return true
+
+
+func _recover_interrupted_saves(directory_path: String) -> void:
+	var directory: DirAccess = DirAccess.open(directory_path)
+	if directory == null:
+		return
+	var pending: Array[String] = []
+	directory.list_dir_begin()
+	var file_name: String = directory.get_next()
+	while not file_name.is_empty():
+		if file_name.ends_with(".json.tmp") or file_name.ends_with(".json.bak"):
+			pending.append(file_name)
+		file_name = directory.get_next()
+	directory.list_dir_end()
+	# .tmp holds the newest complete write, so restore it before the older .bak.
+	for suffix: String in [".json.tmp", ".json.bak"]:
+		for partial_name: String in pending:
+			if partial_name.ends_with(suffix):
+				_restore_pending_save(directory_path, partial_name)
+
+
+func _restore_pending_save(directory_path: String, partial_name: String) -> void:
+	var json_name: String = partial_name.substr(0, partial_name.length() - 4)
+	var json_path: String = directory_path.path_join(json_name)
+	if FileAccess.file_exists(json_path):
+		return
+	var partial_path: String = directory_path.path_join(partial_name)
+	DirAccess.rename_absolute(partial_path, json_path)
 
 
 func _atomic_write(path: String, content: String) -> bool:

@@ -269,3 +269,307 @@ func test_save_repository_persists_and_skips_corrupt_json() -> void:
 	assert_eq(loaded_report.player_ratings[0].rating, 8.25)
 	assert_eq(loaded_report.key_events[0].meta["minute"], 42.0)
 	assert_eq(loaded_report.ext["custom_report_field"], "preserved")
+
+
+# covers: AC-5
+func test_match_config_generates_unique_slug_safe_ids() -> void:
+	var registry: DataRegistry = DataRegistry.new()
+	registry.load_all("res://data")
+	var harbor: ClubData = registry.get_club("harbor_fc")
+	var coastal: ClubData = registry.get_club("coastal_united")
+	var home_setup: TacticalSetupData = registry.get_tactic("harbor_fc_442")
+	var away_setup: TacticalSetupData = registry.get_tactic("coastal_united_352")
+	var tuning: MatchTuningData = registry.get_tuning()
+	var builder: MatchConfigBuilder = MatchConfigBuilder.new()
+
+	var first: MatchConfigResultData = builder.build(
+		harbor, home_setup, coastal, away_setup, tuning, -7
+	)
+	var second: MatchConfigResultData = builder.build(
+		harbor, home_setup, coastal, away_setup, tuning, -7
+	)
+
+	assert_eq(first.errors, [])
+	assert_eq(second.errors, [])
+	assert_not_null(first.config)
+	assert_not_null(second.config)
+	assert_ne(first.config.match_id, second.config.match_id)
+	assert_false(first.config.match_id.begins_with("-"))
+	assert_true(first.config.match_id.length() <= 64)
+	var slug_regex: RegEx = RegEx.new()
+	slug_regex.compile("^[a-z0-9][a-z0-9_-]{0,63}$")
+	assert_not_null(slug_regex.search(first.config.match_id))
+
+	var repository: SaveRepository = SaveRepository.new()
+	repository.init("user://test_match_id_reports")
+	var report: MatchReportData = MatchReportData.new()
+	report.match_id = first.config.match_id
+	var save_result: SaveResultData = repository.save_match_report(report)
+	assert_true(save_result.ok)
+
+
+# covers: AC-5
+func test_match_config_rejects_non_roster_bench_and_bad_anchors() -> void:
+	var registry: DataRegistry = DataRegistry.new()
+	registry.load_all("res://data")
+	var harbor: ClubData = registry.get_club("harbor_fc")
+	var coastal: ClubData = registry.get_club("coastal_united")
+	var away_setup: TacticalSetupData = registry.get_tactic("coastal_united_352")
+	var tuning: MatchTuningData = registry.get_tuning()
+	var builder: MatchConfigBuilder = MatchConfigBuilder.new()
+
+	var bad_bench_setup: TacticalSetupData = registry.get_tactic("harbor_fc_442").clone()
+	bad_bench_setup.bench_player_ids = ["missing_player"]
+	var bench_result: MatchConfigResultData = builder.build(
+		harbor, bad_bench_setup, coastal, away_setup, tuning, 11
+	)
+	assert_eq(bench_result.config, null)
+	assert_false(bench_result.errors.is_empty())
+
+	var bad_anchor_setup: TacticalSetupData = registry.get_tactic("harbor_fc_442").clone()
+	bad_anchor_setup.slots[1].has_custom_anchor = true
+	bad_anchor_setup.slots[1].custom_anchor = Vector2(1.5, 0.5)
+	var anchor_result: MatchConfigResultData = builder.build(
+		harbor, bad_anchor_setup, coastal, away_setup, tuning, 12
+	)
+	assert_eq(anchor_result.config, null)
+	assert_false(anchor_result.errors.is_empty())
+
+
+# covers: AC-2
+func test_data_registry_rejects_broken_slot_layouts() -> void:
+	var registry: DataRegistry = DataRegistry.new()
+	var load_result: LoadResultData = registry.load_all("res://data")
+	assert_eq(load_result.errors, [])
+
+	var formation: FormationData = registry.get_formation("4-4-2").clone()
+	formation.slots[1].slot_index = 0
+	var formation_errors: Array[String] = registry._validate_formation(formation)
+	assert_false(formation_errors.is_empty())
+
+	var reordered: FormationData = registry.get_formation("4-4-2").clone()
+	var first_slot: FormationSlotData = reordered.slots[0]
+	reordered.slots[0] = reordered.slots[1]
+	reordered.slots[1] = first_slot
+	assert_false(registry._validate_formation(reordered).is_empty())
+
+	var no_gk: FormationData = registry.get_formation("4-4-2").clone()
+	no_gk.slots[0].position_code = "CB"
+	assert_false(registry._validate_formation(no_gk).is_empty())
+
+	var tactic: TacticalSetupData = registry.get_tactic("harbor_fc_442").clone()
+	tactic.slots[2].slot_index = 2
+	tactic.slots[3].slot_index = 2
+	assert_false(registry._validate_tactic(tactic).is_empty())
+
+	var tactic_no_gk: TacticalSetupData = registry.get_tactic("harbor_fc_442").clone()
+	tactic_no_gk.slots[0].position_code = "CB"
+	assert_false(registry._validate_tactic(tactic_no_gk).is_empty())
+
+
+# covers: AC-6
+func test_data_registry_rejects_missing_and_unsupported_schema_versions() -> void:
+	var registry: DataRegistry = DataRegistry.new()
+
+	var future_result: LoadResultData = LoadResultData.new()
+	registry._parse_entity(
+		{"id": "future", "schema_version": 2, "slots": []}, "formation", future_result
+	)
+	assert_false(future_result.errors.is_empty())
+	assert_eq(future_result.formations.size(), 0)
+
+	var missing_result: LoadResultData = LoadResultData.new()
+	registry._parse_entity({"id": "missing", "slots": []}, "formation", missing_result)
+	assert_false(missing_result.errors.is_empty())
+	assert_eq(missing_result.formations.size(), 0)
+
+	var valid_path: String = "res://data/formations/4-4-2.json"
+	var parser: JSON = JSON.new()
+	assert_eq(parser.parse(FileAccess.get_file_as_string(valid_path)), OK)
+	var parsed: Variant = parser.data
+	var data: Dictionary = parsed
+	var valid_result: LoadResultData = LoadResultData.new()
+	registry._parse_entity(data, "formation", valid_result)
+	assert_eq(valid_result.errors, [])
+	assert_eq(valid_result.formations.size(), 1)
+
+
+# covers: AC-6
+func test_data_registry_rejects_invalid_nested_field_types() -> void:
+	var registry: DataRegistry = DataRegistry.new()
+	var result: LoadResultData = LoadResultData.new()
+	registry._parse_entity(
+		{"id": "bad", "schema_version": 1, "slots": [{"slot_index": 0, "custom_anchor": []}]},
+		"tactic",
+		result
+	)
+	assert_false(result.errors.is_empty())
+	assert_eq(result.tactics.size(), 0)
+
+	var club_result: LoadResultData = LoadResultData.new()
+	registry._parse_entity(
+		{"id": "bad_club", "schema_version": 1, "ext": null}, "club", club_result
+	)
+	assert_false(club_result.errors.is_empty())
+
+
+# covers: AC-5
+func test_substitution_command_enforces_pitch_and_history_eligibility() -> void:
+	var state: MatchStateData = MatchStateData.new()
+	var tuning: MatchTuningData = MatchTuningData.new()
+	tuning.max_substitutions = 5
+	var setup: TacticalSetupData = TacticalSetupData.new()
+	setup.club_id = "test_club"
+	for index: int in range(11):
+		var slot: TacticalSlotData = TacticalSlotData.new()
+		slot.slot_index = index
+		slot.player_id = "player_%d" % index
+		setup.slots.append(slot)
+	setup.bench_player_ids = ["bench_1", "bench_2"]
+
+	var active_lineup: Array[String] = [
+		"player_0",
+		"player_1",
+		"player_2",
+		"bench_1",
+		"player_4",
+		"player_5",
+		"player_6",
+		"player_7",
+		"player_8",
+		"player_9",
+		"player_10",
+	]
+	var past_sub: SubstitutionCommand = SubstitutionCommand.new()
+	past_sub.team_id = "home"
+	past_sub.out_player_id = "player_3"
+	past_sub.in_player_id = "bench_1"
+	var history: Array[SubstitutionCommand] = [past_sub]
+
+	var off_pitch: SubstitutionCommand = SubstitutionCommand.new()
+	off_pitch.team_id = "home"
+	off_pitch.out_player_id = "player_3"
+	off_pitch.in_player_id = "bench_2"
+	assert_false(off_pitch.validate(state, setup, tuning, active_lineup, history).is_empty())
+
+	var stale_lineup: Array[String] = active_lineup.duplicate()
+	stale_lineup[3] = "player_3"
+	assert_false(off_pitch.validate(state, setup, tuning, stale_lineup, history).is_empty())
+
+	var reused_sub: SubstitutionCommand = SubstitutionCommand.new()
+	reused_sub.team_id = "home"
+	reused_sub.out_player_id = "player_0"
+	reused_sub.in_player_id = "bench_1"
+	assert_false(reused_sub.validate(state, setup, tuning, active_lineup, history).is_empty())
+
+	var valid_sub: SubstitutionCommand = SubstitutionCommand.new()
+	valid_sub.team_id = "home"
+	valid_sub.out_player_id = "player_0"
+	valid_sub.in_player_id = "bench_2"
+	assert_eq(valid_sub.validate(state, setup, tuning, active_lineup, history), [])
+
+	var unknown_team: SubstitutionCommand = SubstitutionCommand.new()
+	unknown_team.team_id = "south"
+	unknown_team.out_player_id = "player_0"
+	unknown_team.in_player_id = "bench_2"
+	assert_false(unknown_team.validate(state, setup, tuning, active_lineup, history).is_empty())
+
+
+# covers: AC-4, AC-6
+func test_save_repository_skips_damaged_nested_fields() -> void:
+	var root: String = "user://test_damaged_saves"
+	var repository: SaveRepository = SaveRepository.new()
+	repository.init(root)
+
+	var tactic_path: String = root.path_join("tactics").path_join("damaged_tactic.json")
+	var tactic_file: FileAccess = FileAccess.open(tactic_path, FileAccess.WRITE)
+	(
+		tactic_file
+		. store_string(
+			(
+				JSON
+				. stringify(
+					{
+						"schema_version": 1,
+						"id": "damaged_tactic",
+						"club_id": "harbor_fc",
+						"is_custom": true,
+						"slots": [{"slot_index": 0, "custom_anchor": []}],
+						"bench_player_ids": [],
+						"ext": null,
+					}
+				)
+			)
+		)
+	)
+	tactic_file.close()
+
+	var report_dir: String = root.path_join("reports")
+	for case: Dictionary in [
+		{"file": "bad_ext.json", "data": {"schema_version": 1, "match_id": "bad_ext", "ext": null}},
+		{
+			"file": "bad_stats.json",
+			"data": {"schema_version": 1, "match_id": "bad_stats", "home_stats": null},
+		},
+		{
+			"file": "bad_ratings.json",
+			"data":
+			{
+				"schema_version": 1,
+				"match_id": "bad_ratings",
+				"player_ratings": [null],
+			},
+		},
+	]:
+		var report_file: FileAccess = FileAccess.open(
+			report_dir.path_join(str(case["file"])), FileAccess.WRITE
+		)
+		report_file.store_string(JSON.stringify(case["data"]))
+		report_file.close()
+
+	var tactics: LoadResultData = repository.load_tactics()
+	assert_eq(tactics.tactics.size(), 0)
+	assert_false(tactics.warnings.is_empty())
+
+	var reports: LoadResultData = repository.list_match_reports()
+	assert_eq(reports.items.size(), 0)
+	assert_eq(reports.warnings.size(), 3)
+
+
+# covers: AC-4, AC-6
+func test_save_repository_recovers_backup_only_saves() -> void:
+	var root: String = "user://test_recovery_saves"
+	var repository: SaveRepository = SaveRepository.new()
+	repository.init(root)
+
+	var registry: DataRegistry = DataRegistry.new()
+	registry.load_all("res://data")
+	var setup: TacticalSetupData = registry.get_tactic("harbor_fc_442").clone()
+	setup.id = "recovery_tactic"
+	setup.is_custom = true
+	assert_true(repository.save_tactic(setup).ok)
+
+	var tactic_json: String = root.path_join("tactics").path_join("recovery_tactic.json")
+	var tactic_bak: String = tactic_json + ".bak"
+	assert_eq(DirAccess.rename_absolute(tactic_json, tactic_bak), OK)
+
+	var recovered_tactics: LoadResultData = repository.load_tactics()
+	assert_eq(recovered_tactics.tactics.size(), 1)
+	assert_eq(recovered_tactics.tactics[0].id, "recovery_tactic")
+	assert_true(FileAccess.file_exists(tactic_json))
+
+	var report: MatchReportData = MatchReportData.new()
+	report.match_id = "recovery_match"
+	assert_true(repository.save_match_report(report).ok)
+
+	var report_json: String = root.path_join("reports").path_join("recovery_match.json")
+	var report_tmp: String = report_json + ".tmp"
+	assert_eq(DirAccess.remove_absolute(report_json), OK)
+	var tmp_file: FileAccess = FileAccess.open(report_tmp, FileAccess.WRITE)
+	tmp_file.store_string(JSON.stringify(report.to_dict()))
+	tmp_file.close()
+
+	var recovered_reports: LoadResultData = repository.list_match_reports()
+	assert_eq(recovered_reports.items.size(), 1)
+	var loaded_report: MatchReportData = recovered_reports.items[0] as MatchReportData
+	assert_eq(loaded_report.match_id, "recovery_match")

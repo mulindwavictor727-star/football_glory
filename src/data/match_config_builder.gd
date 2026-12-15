@@ -1,6 +1,8 @@
 class_name MatchConfigBuilder
 extends RefCounted
 
+static var _match_id_serial: int = 0
+
 
 func build(
 	home_club: ClubData,
@@ -35,7 +37,7 @@ func build(
 		return result
 
 	var config: MatchConfigData = MatchConfigData.new()
-	config.match_id = "%s_vs_%s_%d" % [home_club.id, away_club.id, absi(seed)]
+	config.match_id = _generate_match_id(home_club.id, away_club.id)
 	config.master_seed = seed
 	config.home_club_id = home_club.id
 	config.away_club_id = away_club.id
@@ -68,10 +70,17 @@ func _validate_lineup(club: ClubData, setup: TacticalSetupData) -> Array[String]
 		errors.append("setup club id does not match club")
 	if setup.slots.size() != 11:
 		errors.append("match lineup must contain exactly 11 starters")
+	var roster_ids: Dictionary = {}
+	for player: PlayerData in club.players:
+		roster_ids[player.id] = true
+	var slot_indexes: Dictionary = {}
 	var ids: Dictionary = {}
 	for slot: TacticalSlotData in setup.slots:
 		if slot.slot_index < 0 or slot.slot_index > 10:
 			errors.append("match lineup has invalid slot index")
+		if slot_indexes.has(slot.slot_index):
+			errors.append("match lineup has duplicate slot index %d" % slot.slot_index)
+		slot_indexes[slot.slot_index] = true
 		if slot.has_custom_anchor:
 			if not is_finite(slot.custom_anchor.x) or not is_finite(slot.custom_anchor.y):
 				errors.append("match lineup has invalid custom anchor")
@@ -91,16 +100,31 @@ func _validate_lineup(club: ClubData, setup: TacticalSetupData) -> Array[String]
 			errors.append("match lineup contains duplicate bench player %s" % bench_id)
 		if ids.has(bench_id):
 			errors.append("match lineup bench player overlaps starter %s" % bench_id)
+		if not roster_ids.has(bench_id):
+			errors.append("match lineup contains non roster bench player %s" % bench_id)
 		bench_ids[bench_id] = true
 	if setup.bench_player_ids.size() > 7:
 		errors.append("match lineup has more than 7 bench players")
-	var roster_ids: Dictionary = {}
-	for player: PlayerData in club.players:
-		roster_ids[player.id] = true
 	for player_id: Variant in ids:
 		if not roster_ids.has(player_id):
 			errors.append("match lineup contains non roster player %s" % player_id)
 	return errors
+
+
+static func _generate_match_id(home_club_id: String, away_club_id: String) -> String:
+	_match_id_serial += 1
+	var base: String = (
+		"match_%s_%s" % [_slug_component(home_club_id), _slug_component(away_club_id)]
+	)
+	if base.length() > 48:
+		base = base.substr(0, 48)
+	return "%s_%d" % [base, _match_id_serial]
+
+
+static func _slug_component(value: String) -> String:
+	var regex: RegEx = RegEx.new()
+	regex.compile("[^a-z0-9_-]")
+	return regex.sub(value.to_lower(), "_")
 
 
 func _kit_clash(home_kit: KitPaletteData, away_kit: KitPaletteData, clash_distance: float) -> bool:

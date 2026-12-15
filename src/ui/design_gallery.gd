@@ -19,6 +19,7 @@ func _ready() -> void:
 	_apply_theme()
 	_build_gallery()
 	theme_context.palette_changed.connect(_on_palette_changed)
+	_on_palette_changed(theme_context.resolve_palette())
 
 
 func _apply_theme() -> void:
@@ -218,4 +219,6 @@ func _on_palette_changed(palette: ClubThemePalette) -> void:
 		_ui_theme_script.call("apply_club_palette", active_theme, palette)
 	if _shell != null:
 		_shell.set_theme_palette(palette)
+	for node: Node in find_children("*", "ActionButton", true, false):
+		(node as ActionButton).apply_palette(palette)
 	_refresh_club_label()
