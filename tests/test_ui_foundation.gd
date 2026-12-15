@@ -290,3 +290,59 @@ func test_default_theme_contrast_and_action_button_palette_updates() -> void:
 	var nav_btn: ActionButton = nav_list.get_child(nav_list.get_child_count() - 1) as ActionButton
 	var nav_normal: StyleBoxFlat = nav_btn.get_theme_stylebox("normal") as StyleBoxFlat
 	assert_eq(nav_normal.bg_color, palette.accent)
+
+
+# covers: AC-3
+func test_default_club_palette_has_readable_accent_text() -> void:
+	var palette: ClubThemePalette = ClubThemePalette.new()
+	assert_true(ContrastGuard.contrast_ratio(palette.accent, palette.text_on_accent) >= 4.5)
+
+
+# covers: AC-4
+func test_responsive_shell_preserves_focus_when_route_changes() -> void:
+	var shell: ResponsiveShell = add_child_autofree(ResponsiveShell.new())
+	(
+		shell
+		. set_nav_items(
+			[
+				{"id": "overview", "label": "Overview"},
+				{"id": "theme", "label": "Theme"},
+			]
+		)
+	)
+	shell.set_active_route("overview")
+
+	var target: ActionButton = null
+	for node: Node in shell.find_children("*", "ActionButton", true, false):
+		var button: ActionButton = node as ActionButton
+		if button.text == "Theme":
+			target = button
+			break
+	assert_not_null(target)
+	target.grab_focus()
+	assert_eq(get_viewport().gui_get_focus_owner(), target)
+
+	shell.set_active_route("theme")
+	assert_eq(get_viewport().gui_get_focus_owner(), target)
+	assert_eq(target.get_meta("route_id"), "theme")
+	assert_eq(target.variant, ActionButton.Variant.PRIMARY)
+
+
+# covers: AC-8
+func test_action_button_apply_palette_updates_primary_colors() -> void:
+	var palette: ClubThemePalette = ClubThemePalette.new().with_values(
+		"club_x",
+		Color("#b84148"),
+		Color("#eee8dd"),
+		Color("#b84148"),
+		Color("#b84148", 0.18),
+		false
+	)
+	var button: ActionButton = add_child_autofree(ActionButton.new())
+	button.apply_palette(palette)
+
+	assert_eq(button.accent_color, palette.accent)
+	assert_eq(button.get_theme_color("font_color"), palette.text_on_accent)
+	var normal: StyleBoxFlat = button.get_theme_stylebox("normal") as StyleBoxFlat
+	assert_not_null(normal)
+	assert_eq(normal.bg_color, palette.accent)

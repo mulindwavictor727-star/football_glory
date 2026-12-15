@@ -72,9 +72,13 @@ func _validate_custom_setup(setup: TacticalSetupData) -> Array[String]:
 		return errors
 	var bench_ids: Dictionary = {}
 	var starter_ids: Dictionary = {}
+	var slot_indexes: Dictionary = {}
 	for slot: TacticalSlotData in setup.slots:
 		if slot.slot_index < 0 or slot.slot_index > 10:
 			errors.append("custom tactical setup has invalid slot index")
+		if slot_indexes.has(slot.slot_index):
+			errors.append("custom tactical setup has duplicate slot index")
+		slot_indexes[slot.slot_index] = true
 		if slot.has_custom_anchor:
 			if (
 				not is_finite(slot.custom_anchor.x)
@@ -102,7 +106,7 @@ func _validate_custom_setup(setup: TacticalSetupData) -> Array[String]:
 func load_tactics(club_id: String = "") -> LoadResultData:
 	var result: LoadResultData = LoadResultData.new()
 	var directory_path: String = root_dir.path_join("tactics")
-	_recover_backup_files(directory_path, result.warnings)
+	_recover_interrupted_saves(directory_path)
 	var directory: DirAccess = DirAccess.open(directory_path)
 	if directory == null:
 		return result
@@ -125,10 +129,15 @@ func delete_tactic(id: String) -> bool:
 		return false
 	if _built_in_tactic_ids.has(id):
 		return false
-	var path: String = root_dir.path_join("tactics").path_join(id + ".json")
-	if not FileAccess.file_exists(path):
-		return false
-	return DirAccess.remove_absolute(path) == OK
+	var base_path: String = root_dir.path_join("tactics").path_join(id)
+	var removed: bool = false
+	for suffix: String in [".json", ".json.bak", ".json.tmp"]:
+		var path: String = base_path + suffix
+		if FileAccess.file_exists(path):
+			if DirAccess.remove_absolute(path) != OK:
+				return false
+			removed = true
+	return removed
 
 
 func save_match_report(report: MatchReportData) -> SaveResultData:
@@ -152,7 +161,7 @@ func save_match_report(report: MatchReportData) -> SaveResultData:
 func list_match_reports() -> LoadResultData:
 	var result: LoadResultData = LoadResultData.new()
 	var directory_path: String = root_dir.path_join("reports")
-	_recover_backup_files(directory_path, result.warnings)
+	_recover_interrupted_saves(directory_path)
 	var directory: DirAccess = DirAccess.open(directory_path)
 	if directory == null:
 		return result
@@ -233,86 +242,128 @@ func _load_report(path: String, warnings: Array[String]) -> Variant:
 	return report
 
 
-func _recover_backup_files(directory_path: String, warnings: Array[String]) -> void:
-	var directory: DirAccess = DirAccess.open(directory_path)
-	if directory == null:
-		return
-	var bak_files: Array[String] = []
-	directory.list_dir_begin()
-	var file_name: String = directory.get_next()
-	while not file_name.is_empty():
-		if not file_name.begins_with(".") and file_name.ends_with(".json.bak"):
-			bak_files.append(file_name)
-		file_name = directory.get_next()
-	directory.list_dir_end()
-	for bak_name: String in bak_files:
-		var main_name: String = bak_name.trim_suffix(".bak")
-		var main_path: String = directory_path.path_join(main_name)
-		var bak_path: String = directory_path.path_join(bak_name)
-		if not FileAccess.file_exists(main_path):
-			if DirAccess.rename_absolute(bak_path, main_path) == OK:
-				warnings.append("recovered backup save: " + main_path)
-
-
 func _validate_tactic_dict(data: Dictionary) -> bool:
-	var valid: bool = true
-	if data.has("ext") and not (data["ext"] is Dictionary):
-		valid = false
-	if not data.has("slots") or not (data["slots"] is Array):
+	if not _validate_tactic_scalars(data):
 		return false
-	var slots_array: Array = data["slots"]
-	for slot_value: Variant in slots_array:
-		if not (slot_value is Dictionary):
-			valid = false
-			continue
+	var slots_variant: Variant = data.get("slots", [])
+	if not slots_variant is Array:
+		return false
+	for slot_value: Variant in slots_variant:
+		if not slot_value is Dictionary:
+			return false
 		var slot_dict: Dictionary = slot_value
-		if slot_dict.has("has_custom_anchor") and not (slot_dict["has_custom_anchor"] is bool):
-			valid = false
-		if slot_dict.has("custom_anchor"):
-			if not (slot_dict["custom_anchor"] is Dictionary):
-				valid = false
-			else:
-				var anchor: Dictionary = slot_dict["custom_anchor"]
-				if anchor.has("x") and not (anchor["x"] is int or anchor["x"] is float):
-					valid = false
-				if anchor.has("y") and not (anchor["y"] is int or anchor["y"] is float):
-					valid = false
-	if data.has("bench_player_ids"):
-		if not (data["bench_player_ids"] is Array):
-			valid = false
-		else:
-			var bench_array: Array = data["bench_player_ids"]
-			for bench_id: Variant in bench_array:
-				if not (bench_id is String):
-					valid = false
-	return valid
+		if not _validate_tactic_slot_dict(slot_dict):
+			return false
+	var bench_variant: Variant = data.get("bench_player_ids", [])
+	return bench_variant is Array
+
+
+func _validate_tactic_scalars(data: Dictionary) -> bool:
+	if data.has("ext") and not data["ext"] is Dictionary:
+		return false
+	for string_key: String in ["id", "name", "club_id", "formation_id"]:
+		if data.has(string_key) and not data[string_key] is String:
+			return false
+	if data.has("is_custom") and not data["is_custom"] is bool:
+		return false
+	for slider_key: String in [
+		"mentality",
+		"passing_style",
+		"attacking_width",
+		"pressing_intensity",
+		"defensive_line",
+		"compactness",
+	]:
+		if data.has(slider_key) and not (data[slider_key] is int or data[slider_key] is float):
+			return false
+	return true
+
+
+func _validate_tactic_slot_dict(slot: Dictionary) -> bool:
+	for string_key: String in ["position_code", "player_id", "role_id", "duty"]:
+		if slot.has(string_key) and not slot[string_key] is String:
+			return false
+	for flag_key: String in [
+		"has_custom_anchor",
+		"stay_back",
+		"get_forward",
+		"press_more",
+		"roam",
+	]:
+		if slot.has(flag_key) and not slot[flag_key] is bool:
+			return false
+	if slot.has("slot_index") and not (slot["slot_index"] is int or slot["slot_index"] is float):
+		return false
+	if slot.has("custom_anchor"):
+		var anchor: Variant = slot["custom_anchor"]
+		if not anchor is Dictionary:
+			return false
+		var anchor_dict: Dictionary = anchor
+		for axis: String in ["x", "y"]:
+			if (
+				anchor_dict.has(axis)
+				and not (anchor_dict[axis] is int or anchor_dict[axis] is float)
+			):
+				return false
+	return true
 
 
 func _validate_report_dict(data: Dictionary) -> bool:
-	var valid: bool = true
-	if data.has("ext") and not (data["ext"] is Dictionary):
-		valid = false
-	if data.has("home_stats") and not (data["home_stats"] is Dictionary):
-		valid = false
-	if data.has("away_stats") and not (data["away_stats"] is Dictionary):
-		valid = false
-	if data.has("player_ratings"):
-		if not (data["player_ratings"] is Array):
-			valid = false
-		else:
-			var ratings: Array = data["player_ratings"]
-			for rating: Variant in ratings:
-				if not (rating is Dictionary):
-					valid = false
-	if data.has("key_events"):
-		if not (data["key_events"] is Array):
-			valid = false
-		else:
-			var events: Array = data["key_events"]
-			for event: Variant in events:
-				if not (event is Dictionary):
-					valid = false
-	return valid
+	if data.has("ext") and not data["ext"] is Dictionary:
+		return false
+	for stats_key: String in ["home_stats", "away_stats"]:
+		if not data.get(stats_key, {}) is Dictionary:
+			return false
+	for list_key: String in ["player_ratings", "key_events"]:
+		var list_variant: Variant = data.get(list_key, [])
+		if not list_variant is Array:
+			return false
+		for item: Variant in list_variant:
+			if not item is Dictionary:
+				return false
+			if list_key == "key_events":
+				var event_dict: Dictionary = item
+				if not _validate_match_event_dict(event_dict):
+					return false
+	return true
+
+
+func _validate_match_event_dict(event: Dictionary) -> bool:
+	var pitch: Variant = event.get("pitch_pos", {})
+	if pitch is Dictionary:
+		var pitch_dict: Dictionary = pitch
+		for axis: String in ["x", "y"]:
+			if pitch_dict.has(axis) and not (pitch_dict[axis] is int or pitch_dict[axis] is float):
+				return false
+	return true
+
+
+func _recover_interrupted_saves(directory_path: String) -> void:
+	var directory: DirAccess = DirAccess.open(directory_path)
+	if directory == null:
+		return
+	var pending: Array[String] = []
+	directory.list_dir_begin()
+	var file_name: String = directory.get_next()
+	while not file_name.is_empty():
+		if file_name.ends_with(".json.tmp") or file_name.ends_with(".json.bak"):
+			pending.append(file_name)
+		file_name = directory.get_next()
+	directory.list_dir_end()
+	# .tmp holds the newest complete write, so restore it before the older .bak.
+	for suffix: String in [".json.tmp", ".json.bak"]:
+		for partial_name: String in pending:
+			if partial_name.ends_with(suffix):
+				_restore_pending_save(directory_path, partial_name)
+
+
+func _restore_pending_save(directory_path: String, partial_name: String) -> void:
+	var json_name: String = partial_name.substr(0, partial_name.length() - 4)
+	var json_path: String = directory_path.path_join(json_name)
+	if FileAccess.file_exists(json_path):
+		return
+	var partial_path: String = directory_path.path_join(partial_name)
+	DirAccess.rename_absolute(partial_path, json_path)
 
 
 func _atomic_write(path: String, content: String) -> bool:

@@ -1,7 +1,7 @@
 class_name MatchConfigBuilder
 extends RefCounted
 
-static var _match_id_counter: int = 0
+static var _match_id_serial: int = 0
 
 
 func build(
@@ -107,10 +107,17 @@ func _validate_lineup(club: ClubData, setup: TacticalSetupData) -> Array[String]
 		errors.append("setup club id does not match club")
 	if setup.slots.size() != 11:
 		errors.append("match lineup must contain exactly 11 starters")
+	var roster_ids: Dictionary = {}
+	for player: PlayerData in club.players:
+		roster_ids[player.id] = true
+	var slot_indexes: Dictionary = {}
 	var ids: Dictionary = {}
 	for slot: TacticalSlotData in setup.slots:
 		if slot.slot_index < 0 or slot.slot_index > 10:
 			errors.append("match lineup has invalid slot index")
+		if slot_indexes.has(slot.slot_index):
+			errors.append("match lineup has duplicate slot index %d" % slot.slot_index)
+		slot_indexes[slot.slot_index] = true
 		if slot.has_custom_anchor:
 			if not is_finite(slot.custom_anchor.x) or not is_finite(slot.custom_anchor.y):
 				errors.append("match lineup has invalid custom anchor")
@@ -130,12 +137,11 @@ func _validate_lineup(club: ClubData, setup: TacticalSetupData) -> Array[String]
 			errors.append("match lineup contains duplicate bench player %s" % bench_id)
 		if ids.has(bench_id):
 			errors.append("match lineup bench player overlaps starter %s" % bench_id)
+		if not roster_ids.has(bench_id):
+			errors.append("match lineup contains non roster bench player %s" % bench_id)
 		bench_ids[bench_id] = true
 	if setup.bench_player_ids.size() > 7:
 		errors.append("match lineup has more than 7 bench players")
-	var roster_ids: Dictionary = {}
-	for player: PlayerData in club.players:
-		roster_ids[player.id] = true
 	for player_id: Variant in ids:
 		if not roster_ids.has(player_id):
 			errors.append("match lineup contains non roster player %s" % player_id)
@@ -143,16 +149,6 @@ func _validate_lineup(club: ClubData, setup: TacticalSetupData) -> Array[String]
 		if not roster_ids.has(bench_id):
 			errors.append("match lineup contains non roster bench player %s" % bench_id)
 	return errors
-
-
-func _generate_match_id(home_id: String, away_id: String) -> String:
-	_match_id_counter += 1
-	var suffix: String = "_%d_%d" % [int(Time.get_unix_time_from_system()), _match_id_counter]
-	var prefix: String = "%s_vs_%s" % [home_id, away_id]
-	var max_prefix_len: int = 64 - suffix.length()
-	if prefix.length() > max_prefix_len:
-		prefix = prefix.substr(0, maxi(1, max_prefix_len)).trim_suffix("_").trim_suffix("-")
-	return (prefix + suffix).to_lower()
 
 
 func _validate_formation(
@@ -166,6 +162,26 @@ func _validate_formation(
 	if formation.slots.size() != 11:
 		errors.append("match config %s formation must contain exactly 11 slots" % side)
 	return errors
+
+
+static func _generate_match_id(home_club_id: String, away_club_id: String) -> String:
+	_match_id_serial += 1
+	var base: String = (
+		"match_%s_%s" % [_slug_component(home_club_id), _slug_component(away_club_id)]
+	)
+	var suffix: String = (
+		"_%d_%d" % [int(Time.get_unix_time_from_system() * 1000.0), _match_id_serial]
+	)
+	var max_base_len: int = 64 - suffix.length()
+	if base.length() > max_base_len:
+		base = base.substr(0, maxi(1, max_base_len))
+	return base + suffix
+
+
+static func _slug_component(value: String) -> String:
+	var regex: RegEx = RegEx.new()
+	regex.compile("[^a-z0-9_-]")
+	return regex.sub(value.to_lower(), "_")
 
 
 func _kit_clash(home_kit: KitPaletteData, away_kit: KitPaletteData, clash_distance: float) -> bool:

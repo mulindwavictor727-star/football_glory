@@ -98,6 +98,12 @@ func _load_directory(directory_path: String, result: LoadResultData, kind: Strin
 
 
 func _parse_entity(data: Dictionary, kind: String, result: LoadResultData) -> void:
+	if not _has_supported_schema_version(data):
+		result.errors.append("%s has incompatible schema_version" % kind)
+		return
+	if not _raw_types_supported(data, kind):
+		result.errors.append("%s has invalid field types" % kind)
+		return
 	if kind == "formation":
 		if (
 			_validate_raw_schema_version(data, "formation", result.errors)
@@ -142,6 +148,102 @@ func _parse_entity(data: Dictionary, kind: String, result: LoadResultData) -> vo
 				result.tactics.append(tactic)
 
 
+func _has_supported_schema_version(data: Dictionary) -> bool:
+	var schema_variant: Variant = data.get("schema_version")
+	return (schema_variant is int or schema_variant is float) and schema_variant == 1
+
+
+func _raw_types_supported(data: Dictionary, kind: String) -> bool:
+	var supported: bool = true
+	if data.has("ext") and not data["ext"] is Dictionary:
+		supported = false
+	elif kind == "formation":
+		supported = _slots_raw_types_supported(data.get("slots", []), "anchor", "allowed_duties")
+	elif kind == "tactic":
+		var bench_variant: Variant = data.get("bench_player_ids", [])
+		supported = (
+			bench_variant is Array
+			and _slots_raw_types_supported(data.get("slots", []), "custom_anchor", "")
+		)
+	elif kind == "club":
+		supported = _club_raw_types_supported(data)
+	return supported
+
+
+func _club_raw_types_supported(data: Dictionary) -> bool:
+	for kit_key: String in ["home_kit", "away_kit"]:
+		var kit_variant: Variant = data.get(kit_key, {})
+		if not kit_variant is Dictionary:
+			return false
+	var players_variant: Variant = data.get("players", [])
+	if not players_variant is Array:
+		return false
+	for player_value: Variant in players_variant:
+		if not player_value is Dictionary:
+			return false
+		var player_dict: Dictionary = player_value
+		if not _has_supported_schema_version(player_dict):
+			return false
+	return true
+
+
+func _slots_raw_types_supported(
+	slots_variant: Variant, anchor_key: String, list_key: String
+) -> bool:
+	if not slots_variant is Array:
+		return false
+	for slot_value: Variant in slots_variant:
+		if not slot_value is Dictionary:
+			return false
+		var slot_dict: Dictionary = slot_value
+		var anchor_variant: Variant = slot_dict.get(anchor_key, {})
+		if anchor_key != "" and not _anchor_raw_types_supported(anchor_variant):
+			return false
+		if not _slot_raw_fields_supported(slot_dict):
+			return false
+		if list_key != "":
+			var list_variant: Variant = slot_dict.get(list_key, [])
+			if not list_variant is Array:
+				return false
+	return true
+
+
+func _anchor_raw_types_supported(anchor_variant: Variant) -> bool:
+	if not anchor_variant is Dictionary:
+		return false
+	return _point_raw_types_supported(anchor_variant)
+
+
+func _slot_raw_fields_supported(slot: Dictionary) -> bool:
+	for string_key: String in [
+		"position_code",
+		"player_id",
+		"role_id",
+		"duty",
+		"default_role_id",
+	]:
+		if slot.has(string_key) and not slot[string_key] is String:
+			return false
+	for flag_key: String in [
+		"has_custom_anchor",
+		"stay_back",
+		"get_forward",
+		"press_more",
+		"roam",
+	]:
+		if slot.has(flag_key) and not slot[flag_key] is bool:
+			return false
+	return true
+
+
+func _point_raw_types_supported(point_variant: Variant) -> bool:
+	var point: Dictionary = point_variant
+	for axis: String in ["x", "y"]:
+		if point.has(axis) and not (point[axis] is int or point[axis] is float):
+			return false
+	return true
+
+
 func _load_json(path: String, errors: Array[String]) -> Dictionary:
 	var content: String = FileAccess.get_file_as_string(path)
 	if content.is_empty():
@@ -167,25 +269,20 @@ func _validate_formation(formation: FormationData) -> Array[String]:
 	if formation.slots.size() != 11:
 		errors.append("formation %s must contain 11 slots" % formation.id)
 	var slot_indexes: Dictionary = {}
-	var has_gk_zero: bool = false
-	for index: int in range(formation.slots.size()):
-		var slot: FormationSlotData = formation.slots[index]
+	var gk_slot_found: bool = false
+	for array_index: int in range(formation.slots.size()):
+		var slot: FormationSlotData = formation.slots[array_index]
+		if slot.slot_index != array_index:
+			errors.append("formation %s slots must be ordered by slot_index" % formation.id)
 		if slot_indexes.has(slot.slot_index):
 			errors.append(
 				"formation %s has duplicate slot index %d" % [formation.id, slot.slot_index]
 			)
 		slot_indexes[slot.slot_index] = true
+		if slot.slot_index == 0:
+			gk_slot_found = slot.position_code == "GK"
 		if slot.slot_index < 0 or slot.slot_index > 10:
 			errors.append("formation %s has invalid slot index" % formation.id)
-		elif slot.slot_index != index:
-			errors.append(
-				(
-					"formation %s slot %d out of order (got %d)"
-					% [formation.id, index, slot.slot_index]
-				)
-			)
-		if slot.slot_index == 0 and slot.position_code == "GK":
-			has_gk_zero = true
 		if (
 			not is_finite(slot.anchor.x)
 			or not is_finite(slot.anchor.y)
@@ -199,10 +296,9 @@ func _validate_formation(formation: FormationData) -> Array[String]:
 			if duty != "defend" and duty != "support" and duty != "attack":
 				errors.append("formation %s has invalid duty %s" % [formation.id, duty])
 	if formation.slots.size() == 11:
-		for expected_index: int in range(11):
-			if not slot_indexes.has(expected_index):
-				errors.append("formation %s missing slot index %d" % [formation.id, expected_index])
-		if not has_gk_zero:
+		if slot_indexes.size() != 11:
+			errors.append("formation %s must contain slot indexes 0 through 10" % formation.id)
+		if not gk_slot_found:
 			errors.append("formation %s slot 0 must be GK" % formation.id)
 	return errors
 
@@ -320,28 +416,25 @@ func _validate_tactic(tactic: TacticalSetupData) -> Array[String]:
 	if tactic.slots.size() != 11:
 		errors.append("tactic %s must contain 11 slots" % tactic.id)
 	var slot_indexes: Dictionary = {}
-	var has_gk_zero: bool = false
 	var bench_ids: Dictionary = {}
-	for index: int in range(tactic.slots.size()):
-		var slot: TacticalSlotData = tactic.slots[index]
+	var gk_slot_found: bool = false
+	for array_index: int in range(tactic.slots.size()):
+		var slot: TacticalSlotData = tactic.slots[array_index]
+		if slot.slot_index != array_index:
+			errors.append("tactic %s slots must be ordered by slot_index" % tactic.id)
 		if slot_indexes.has(slot.slot_index):
 			errors.append("tactic %s has duplicate slot index" % tactic.id)
 		slot_indexes[slot.slot_index] = true
+		if slot.slot_index == 0:
+			gk_slot_found = slot.position_code == "GK"
 		if slot.slot_index < 0 or slot.slot_index > 10:
 			errors.append("tactic %s has invalid slot index" % tactic.id)
-		elif slot.slot_index != index:
-			errors.append(
-				"tactic %s slot %d out of order (got %d)" % [tactic.id, index, slot.slot_index]
-			)
-		if slot.slot_index == 0 and slot.position_code == "GK":
-			has_gk_zero = true
 		if slot.duty != "defend" and slot.duty != "support" and slot.duty != "attack":
 			errors.append("tactic %s has invalid duty" % tactic.id)
 	if tactic.slots.size() == 11:
-		for expected_index: int in range(11):
-			if not slot_indexes.has(expected_index):
-				errors.append("tactic %s missing slot index %d" % [tactic.id, expected_index])
-		if not has_gk_zero:
+		if slot_indexes.size() != 11:
+			errors.append("tactic %s must contain slot indexes 0 through 10" % tactic.id)
+		if not gk_slot_found:
 			errors.append("tactic %s slot 0 must be GK" % tactic.id)
 	var sliders: Array[int] = [
 		tactic.mentality,

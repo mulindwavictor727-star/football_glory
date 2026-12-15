@@ -6,7 +6,7 @@ var primary: Color = UiTokens.ACCENT_GOLD
 var secondary: Color = UiTokens.TEXT_PRIMARY
 var accent: Color = UiTokens.ACCENT_GOLD
 var accent_soft: Color = UiTokens.ACCENT_GOLD
-var text_on_accent: Color = ContrastGuard.DARK_TEXT
+var text_on_accent: Color = UiTokens.BG_CANVAS
 var is_neutral: bool = true
 
 
