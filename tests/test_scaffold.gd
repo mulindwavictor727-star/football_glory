@@ -186,21 +186,33 @@ func _scan_sim_directory(directory_path: String, forbidden: Array[String]) -> vo
 	directory.list_dir_end()
 
 
-# covers: AC-2
-func test_main_scene_displays_and_updates_simulation_status() -> void:
+# covers: AC-7
+func test_main_scene_hosts_squad_tactics_coordinator() -> void:
 	var main_scene: Control = load("res://scenes/main.tscn").instantiate()
 	add_child_autofree(main_scene)
 
-	var status_label: Label = main_scene.get_node("CenterContainer/StatusLabel")
-	var runner: MatchRunner = main_scene.get_node("MatchRunner")
+	var squad_screen: SquadTacticsScreen = main_scene.get_node("SquadTacticsScreen")
+	assert_not_null(squad_screen)
+	assert_true(squad_screen is SquadTacticsScreen)
+	assert_null(main_scene.get_node_or_null("MatchScreen"))
 
-	assert_eq(
-		status_label.text, "Football Glory · Scaffold Ready\nSeed: 2026 · Sim Tick: 0 · AI Tick: 0"
-	)
 
-	for _i in range(3):
-		runner.step_tick()
+# covers: AC-7
+func test_match_screen_scene_runs_standalone_with_live_match() -> void:
+	var match_scene: Control = load("res://scenes/match_screen.tscn").instantiate()
+	add_child_autofree(match_scene)
 
-	assert_eq(
-		status_label.text, "Football Glory · Scaffold Ready\nSeed: 2026 · Sim Tick: 3 · AI Tick: 1"
-	)
+	var runner: MatchRunner = match_scene.get_node("MatchRunner")
+	var pitch_view: PitchView = match_scene.get_node("PitchView")
+	assert_not_null(runner)
+	assert_not_null(pitch_view)
+	assert_not_null(match_scene.get_node("ScoreboardBar/Scoreboard"))
+	assert_not_null(match_scene.get_node("MatchBarWrap/MatchBar"))
+
+	var initial_state: MatchStateData = runner.get_match_state()
+	assert_not_null(initial_state)
+	assert_eq(initial_state.players.size(), 22)
+	var initial_tick: int = initial_state.tick_index
+
+	runner.step_tick()
+	assert_gt(runner.get_match_state().tick_index, initial_tick)

@@ -4,6 +4,8 @@ extends RefCounted
 var possession_percent: float = 0.0
 var passes: int = 0
 var passes_completed: int = 0
+var passes_short: int = 0
+var passes_long: int = 0
 var shots: int = 0
 var shots_on_target: int = 0
 var goals: int = 0
@@ -16,6 +18,8 @@ func to_dict() -> Dictionary:
 		"possession_percent": possession_percent,
 		"passes": passes,
 		"passes_completed": passes_completed,
+		"passes_short": passes_short,
+		"passes_long": passes_long,
 		"shots": shots,
 		"shots_on_target": shots_on_target,
 		"goals": goals,
@@ -33,6 +37,8 @@ func from_dict(data: Dictionary) -> TeamMatchStatsData:
 	)
 	passes = _int_field(data, "passes", 0)
 	passes_completed = _int_field(data, "passes_completed", 0)
+	passes_short = _int_field(data, "passes_short", 0)
+	passes_long = _int_field(data, "passes_long", 0)
 	shots = _int_field(data, "shots", 0)
 	shots_on_target = _int_field(data, "shots_on_target", 0)
 	goals = _int_field(data, "goals", 0)

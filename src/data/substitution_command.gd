@@ -7,7 +7,10 @@ var in_player_id: String = ""
 
 
 func validate(
-	state: MatchStateData, setup: TacticalSetupData, tuning: MatchTuningData
+	state: MatchStateData,
+	setup: TacticalSetupData,
+	tuning: MatchTuningData,
+	substitution_history: Array[String] = []
 ) -> Array[String]:
 	var errors: Array[String] = []
 	if state == null:
@@ -37,4 +40,6 @@ func validate(
 		errors.append("substitution out player is not a current starter")
 	if not setup.bench_player_ids.has(in_player_id):
 		errors.append("substitution in player is not an eligible bench player")
+	if substitution_history.has(in_player_id):
+		errors.append("substitution in player has already been substituted")
 	return errors

@@ -208,6 +208,7 @@ Tracer Bullet: vertical slices built end to end through simulation, data, and pi
 
 ## Context files
 
+- [docs/design.md](docs/design.md) (design system, typography, color contrast, and shared UI primitives)
 - [src/sim/AGENTS.md](src/sim/AGENTS.md) (headless match simulation loop, RNG streams, and layer boundaries)
 - [tests/AGENTS.md](tests/AGENTS.md) (GUT headless test suite, fixtures, and boundary checks)
 

@@ -15,7 +15,11 @@ func from_dict(data: Dictionary) -> FormationSlotData:
 	default_role_id = str(data.get("default_role_id", "gk"))
 	var anchor_variant: Variant = data.get("anchor", {})
 	var anchor_value: Dictionary = anchor_variant if anchor_variant is Dictionary else {}
-	anchor = Vector2(float(anchor_value.get("x", 0.0)), float(anchor_value.get("y", 0.5)))
+	var raw_x: Variant = anchor_value.get("x", 0.0)
+	var raw_y: Variant = anchor_value.get("y", 0.5)
+	var anchor_x: float = float(raw_x) if raw_x is int or raw_x is float else 0.0
+	var anchor_y: float = float(raw_y) if raw_y is int or raw_y is float else 0.5
+	anchor = Vector2(anchor_x, anchor_y)
 	allowed_duties.clear()
 	for duty: Variant in data.get("allowed_duties", []):
 		allowed_duties.append(str(duty))

@@ -10,6 +10,7 @@ var _gallery_content: VBoxContainer
 var _club_label: Label
 var _theme_preview: PanelCard
 var _ui_theme_script: GDScript
+var _primary_buttons: Array[ActionButton] = []
 
 
 func _ready() -> void:
@@ -18,6 +19,7 @@ func _ready() -> void:
 	_load_clubs()
 	_apply_theme()
 	_build_gallery()
+	_on_palette_changed(theme_context.resolve_palette())
 	theme_context.palette_changed.connect(_on_palette_changed)
 
 
@@ -100,6 +102,7 @@ func _add_theme_preview() -> void:
 	managed_button.variant = ActionButton.Variant.PRIMARY
 	managed_button.pressed.connect(_set_managed_club)
 	row.add_child(managed_button)
+	_primary_buttons.append(managed_button)
 
 	var browse_button: ActionButton = ActionButton.new()
 	browse_button.text = "Browse next club"
@@ -121,6 +124,7 @@ func _add_component_preview() -> void:
 	var primary_button: ActionButton = ActionButton.new()
 	primary_button.text = "Primary"
 	row.add_child(primary_button)
+	_primary_buttons.append(primary_button)
 
 	var secondary_button: ActionButton = ActionButton.new()
 	secondary_button.text = "Secondary"
@@ -218,4 +222,6 @@ func _on_palette_changed(palette: ClubThemePalette) -> void:
 		_ui_theme_script.call("apply_club_palette", active_theme, palette)
 	if _shell != null:
 		_shell.set_theme_palette(palette)
+	for button: ActionButton in _primary_buttons:
+		button.apply_palette(palette)
 	_refresh_club_label()

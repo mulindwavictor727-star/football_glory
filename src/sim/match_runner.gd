@@ -5,6 +5,8 @@ extends Node
 ## Advances exclusively via step_tick() or advance_frame() calls from outside.
 
 signal tick_completed(tick_index: int, ai_ticked: bool)
+signal state_updated(state: MatchStateData)
+signal event_emitted(event: MatchEventData)
 
 const SIM_HZ: float = 30.0
 const FIXED_DT: float = 1.0 / SIM_HZ
@@ -12,6 +14,7 @@ const AI_TICK_INTERVAL: int = 3
 const MAX_FRAME_DELTA: float = 0.25
 
 var _rng: MatchRng
+var _engine: MatchEngine
 var _tick_count: int = 0
 var _ai_tick_count: int = 0
 var _elapsed_sim_time: float = 0.0
@@ -22,12 +25,36 @@ var _initialized: bool = false
 
 func initialize(seed_value: int = 1) -> void:
 	_rng = MatchRng.new(seed_value)
+	_engine = null
 	_tick_count = 0
 	_ai_tick_count = 0
 	_elapsed_sim_time = 0.0
 	_accumulator = 0.0
 	_speed_multiplier = 1.0
 	_initialized = true
+
+
+func start_match(config: MatchConfigData) -> void:
+	if config == null:
+		push_error("MatchRunner.start_match requires a MatchConfigData")
+		return
+	initialize(config.master_seed)
+	_engine = MatchEngine.new()
+	var state: MatchStateData = _engine.start_match(config, _rng)
+	state_updated.emit(state)
+
+
+func resume_from_halftime() -> bool:
+	if _engine == null:
+		return false
+	var resumed: bool = _engine.resume_from_halftime()
+	if resumed:
+		state_updated.emit(_engine.get_state())
+	return resumed
+
+
+func get_match_state() -> MatchStateData:
+	return _engine.get_state() if _engine != null else null
 
 
 func set_speed_multiplier(multiplier: float) -> void:
@@ -63,6 +90,11 @@ func step_tick(fixed_dt: float = FIXED_DT) -> void:
 	var ai_ticked: bool = (_tick_count % AI_TICK_INTERVAL) == 0
 	if ai_ticked:
 		_ai_tick_count += 1
+	if _engine != null:
+		var events: Array[MatchEventData] = _engine.step_tick(fixed_dt, ai_ticked)
+		for event: MatchEventData in events:
+			event_emitted.emit(event)
+		state_updated.emit(_engine.get_state())
 	tick_completed.emit(_tick_count, ai_ticked)
 
 

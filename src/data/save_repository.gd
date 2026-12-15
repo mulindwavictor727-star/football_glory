@@ -102,6 +102,7 @@ func _validate_custom_setup(setup: TacticalSetupData) -> Array[String]:
 func load_tactics(club_id: String = "") -> LoadResultData:
 	var result: LoadResultData = LoadResultData.new()
 	var directory_path: String = root_dir.path_join("tactics")
+	_recover_backup_files(directory_path, result.warnings)
 	var directory: DirAccess = DirAccess.open(directory_path)
 	if directory == null:
 		return result
@@ -151,6 +152,7 @@ func save_match_report(report: MatchReportData) -> SaveResultData:
 func list_match_reports() -> LoadResultData:
 	var result: LoadResultData = LoadResultData.new()
 	var directory_path: String = root_dir.path_join("reports")
+	_recover_backup_files(directory_path, result.warnings)
 	var directory: DirAccess = DirAccess.open(directory_path)
 	if directory == null:
 		return result
@@ -185,9 +187,12 @@ func _load_tactic(path: String, warnings: Array[String]) -> Variant:
 					data.has("schema_version")
 					and (data["schema_version"] is int or data["schema_version"] is float)
 					and int(data["schema_version"]) == 1
+					and float(data["schema_version"]) == 1.0
 				)
 				if not valid_schema:
 					warnings.append("skipped incompatible tactic file: " + path)
+				elif not _validate_tactic_dict(data):
+					warnings.append("skipped invalid tactic file: " + path)
 				else:
 					var loaded_setup: TacticalSetupData = TacticalSetupData.new().from_dict(data)
 					var setup_errors: Array[String] = _validate_custom_setup(loaded_setup)
@@ -217,14 +222,97 @@ func _load_report(path: String, warnings: Array[String]) -> Variant:
 					data.has("schema_version")
 					and (data["schema_version"] is int or data["schema_version"] is float)
 					and int(data["schema_version"]) == 1
+					and float(data["schema_version"]) == 1.0
 				)
 				if not valid_schema:
 					warnings.append("skipped incompatible report file: " + path)
-				elif not data.get("ext", {}) is Dictionary:
+				elif not _validate_report_dict(data):
 					warnings.append("skipped invalid report file: " + path)
 				else:
 					report = MatchReportData.new().from_dict(data)
 	return report
+
+
+func _recover_backup_files(directory_path: String, warnings: Array[String]) -> void:
+	var directory: DirAccess = DirAccess.open(directory_path)
+	if directory == null:
+		return
+	var bak_files: Array[String] = []
+	directory.list_dir_begin()
+	var file_name: String = directory.get_next()
+	while not file_name.is_empty():
+		if not file_name.begins_with(".") and file_name.ends_with(".json.bak"):
+			bak_files.append(file_name)
+		file_name = directory.get_next()
+	directory.list_dir_end()
+	for bak_name: String in bak_files:
+		var main_name: String = bak_name.trim_suffix(".bak")
+		var main_path: String = directory_path.path_join(main_name)
+		var bak_path: String = directory_path.path_join(bak_name)
+		if not FileAccess.file_exists(main_path):
+			if DirAccess.rename_absolute(bak_path, main_path) == OK:
+				warnings.append("recovered backup save: " + main_path)
+
+
+func _validate_tactic_dict(data: Dictionary) -> bool:
+	var valid: bool = true
+	if data.has("ext") and not (data["ext"] is Dictionary):
+		valid = false
+	if not data.has("slots") or not (data["slots"] is Array):
+		return false
+	var slots_array: Array = data["slots"]
+	for slot_value: Variant in slots_array:
+		if not (slot_value is Dictionary):
+			valid = false
+			continue
+		var slot_dict: Dictionary = slot_value
+		if slot_dict.has("has_custom_anchor") and not (slot_dict["has_custom_anchor"] is bool):
+			valid = false
+		if slot_dict.has("custom_anchor"):
+			if not (slot_dict["custom_anchor"] is Dictionary):
+				valid = false
+			else:
+				var anchor: Dictionary = slot_dict["custom_anchor"]
+				if anchor.has("x") and not (anchor["x"] is int or anchor["x"] is float):
+					valid = false
+				if anchor.has("y") and not (anchor["y"] is int or anchor["y"] is float):
+					valid = false
+	if data.has("bench_player_ids"):
+		if not (data["bench_player_ids"] is Array):
+			valid = false
+		else:
+			var bench_array: Array = data["bench_player_ids"]
+			for bench_id: Variant in bench_array:
+				if not (bench_id is String):
+					valid = false
+	return valid
+
+
+func _validate_report_dict(data: Dictionary) -> bool:
+	var valid: bool = true
+	if data.has("ext") and not (data["ext"] is Dictionary):
+		valid = false
+	if data.has("home_stats") and not (data["home_stats"] is Dictionary):
+		valid = false
+	if data.has("away_stats") and not (data["away_stats"] is Dictionary):
+		valid = false
+	if data.has("player_ratings"):
+		if not (data["player_ratings"] is Array):
+			valid = false
+		else:
+			var ratings: Array = data["player_ratings"]
+			for rating: Variant in ratings:
+				if not (rating is Dictionary):
+					valid = false
+	if data.has("key_events"):
+		if not (data["key_events"] is Array):
+			valid = false
+		else:
+			var events: Array = data["key_events"]
+			for event: Variant in events:
+				if not (event is Dictionary):
+					valid = false
+	return valid
 
 
 func _atomic_write(path: String, content: String) -> bool:

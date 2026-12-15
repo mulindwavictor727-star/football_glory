@@ -15,3 +15,5 @@ var players: Array[PlayerMatchData] = []
 var home_stats: TeamMatchStatsData = null
 var away_stats: TeamMatchStatsData = null
 var ext: Dictionary = {}
+var half_number: int = 1
+var set_piece: SetPieceStateData = null

@@ -17,6 +17,7 @@ var _header: PanelContainer
 var _header_label: Label
 var _content: PanelContainer
 var _narrow_bar: HBoxContainer
+var _theme_palette: ClubThemePalette = ClubThemePalette.new()
 
 
 func _ready() -> void:
@@ -28,6 +29,8 @@ func _ready() -> void:
 func set_nav_items(items: Array[Dictionary]) -> void:
 	nav_items = items
 	_rebuild_navigation()
+	if is_inside_tree() and get_viewport() != null:
+		_refresh_layout()
 
 
 func set_active_route(route_id: String) -> void:
@@ -43,24 +46,30 @@ func set_club_theme(club: ClubData) -> void:
 	if kit == null:
 		return
 	var accent: Color = ContrastGuard.safe_club_accent(Color.html(kit.primary_hex))
-	_header.add_theme_stylebox_override("panel", _panel_style(accent))
+	var secondary: Color = Color.html(kit.secondary_hex)
+	var palette: ClubThemePalette = ClubThemePalette.new().with_values(
+		club.id, accent, secondary, accent, Color(accent, 0.18), false
+	)
+	set_theme_palette(palette)
 
 
 func set_theme_palette(palette: ClubThemePalette) -> void:
-	if palette == null:
-		palette = ClubThemePalette.new()
-	_header.add_theme_stylebox_override("panel", _panel_style(palette.accent))
+	_theme_palette = palette if palette != null else ClubThemePalette.new()
+	if _header != null:
+		_header.add_theme_stylebox_override("panel", _panel_style(_theme_palette.accent))
+	_apply_palette_to_nav_buttons()
 
 
 func set_layout_width(width: float) -> void:
+	var has_nav: bool = not nav_items.is_empty()
 	if width >= UiTokens.NARROW_BREAKPOINT_PX:
 		_layout_mode = LayoutMode.DESKTOP
-		_navigation.visible = true
+		_navigation.visible = has_nav
 		_narrow_bar.visible = false
 	else:
 		_layout_mode = LayoutMode.NARROW
 		_navigation.visible = false
-		_narrow_bar.visible = true
+		_narrow_bar.visible = has_nav
 	queue_redraw()
 
 
@@ -128,6 +137,7 @@ func _rebuild_navigation() -> void:
 		rail_button.variant = (
 			ActionButton.Variant.PRIMARY if route_id == active_route else ActionButton.Variant.GHOST
 		)
+		rail_button.apply_palette(_theme_palette)
 		rail_button.pressed.connect(_emit_route.bind(route_id))
 		_navigation_list.add_child(rail_button)
 
@@ -139,8 +149,20 @@ func _rebuild_navigation() -> void:
 		compact_button.variant = (
 			ActionButton.Variant.PRIMARY if route_id == active_route else ActionButton.Variant.GHOST
 		)
+		compact_button.apply_palette(_theme_palette)
 		compact_button.pressed.connect(_emit_route.bind(route_id))
 		_narrow_bar.add_child(compact_button)
+
+
+func _apply_palette_to_nav_buttons() -> void:
+	if _navigation_list != null:
+		for child: Node in _navigation_list.get_children():
+			if child is ActionButton:
+				(child as ActionButton).apply_palette(_theme_palette)
+	if _narrow_bar != null:
+		for child: Node in _narrow_bar.get_children():
+			if child is ActionButton:
+				(child as ActionButton).apply_palette(_theme_palette)
 
 
 func _emit_route(route_id: String) -> void:

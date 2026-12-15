@@ -10,6 +10,21 @@ Holds the headless match simulation tree for Football Glory. All match time, det
 |---|---|
 | `src/sim/match_runner.gd` | Fixed timestep simulation loop (30 Hz sim, 10 Hz AI cadence) and tick signals |
 | `src/sim/match_rng.gd` | Deterministic PCG32 master seed container deriving isolated `ai`, `ball`, and `events` streams |
+| `src/sim/match_engine.gd` | Orchestrates match flow, player perception, Utility AI decisions, movement, duels, saves, and set pieces |
+| `src/sim/match_flow.gd` | Match phase state machine (`kickoff_ready`, halves, `goal_scored`, set pieces, `half_time`, `full_time`) |
+| `src/sim/match_sides.gd` | Resolves team attacking direction and defending goal line across halves |
+| `src/sim/ball_physics.gd` | Ball drag, capture tie breaking, goal detection, and boundary exit classification |
+| `src/sim/player_steer.gd` | Formation anchor mapping, 30 Hz steering movement, and stamina drain or recovery |
+| `src/sim/goalkeeper_logic.gd` | Goalkeeper positioning and set piece target override |
+| `src/sim/player_perception.gd` | Builds each player's vision cone, awareness bubble, and short term ball memory |
+| `src/sim/perception_frame.gd` | Transient per player perception snapshot for one AI tick |
+| `src/sim/player_brain_state.gd` | Per player AI state, commit cooldowns, and ball memory |
+| `src/sim/utility_ai.gd` | Scores and selects outfield and goalkeeper intents with attribute, personality, and tactical biases |
+| `src/sim/player_fsm.gd` | Executes chosen intents (pass, shoot, dribble, clear, press, tackle, recover) |
+| `src/sim/duel_resolver.gd` | Resolves tackle possession transfers and goalkeeper catch or parry outcomes |
+| `src/sim/team_tactics.gd` | Computes per team dynamic anchors, pressing traps, cover, overlaps, and third man runs |
+| `src/sim/team_tactics_context.gd` | Transient per team tactical context snapshot for one AI tick |
+| `src/sim/set_piece_logic.gd` | Set piece taker selection, restart shapes, opponent clearance, and timeout safeguard |
 
 ## Conventions
 

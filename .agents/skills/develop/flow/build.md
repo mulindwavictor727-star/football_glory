@@ -92,6 +92,12 @@ Tracks:
 
 **Follow the spec's verify protocol.** If the spec specifies how to verify (common with no test runner, e.g. "`<pkgmgr> -F <pkg> typecheck` must pass after every sub task", or "diff API responses before/after"), run exactly that after each sub task/batch; a sub task isn't done until it passes. Don't assume a test suite exists.
 
+**Must follow: fast GUT and match seed runs.** When building or testing Godot simulation features, keep test runs fast:
+- **Filter to one file during `/develop`**: Pass `-gselect=<test_file>.gd` (or `-gtest=res://tests/<test_file>.gd`) while iterating, and run the full GUT suite only once at milestone completion.
+- **Shorten `half_duration_sec` in sweep tests**: Override `config.tuning.half_duration_sec` to `90.0` or `120.0` in tests that measure tactical separation or set piece counts instead of full `300.0` s halves (cuts simulation ticks by 60% to 80%).
+- **Cap replay determinism tests**: Check bit identical replay over `900` to `1,800` ticks (30 to 60 seconds, like `test_match_engine.gd` already does) instead of `18,000` ticks.
+- **Keep multi seed sweeps lean or separate**: Reserve 6 or more seed full 10 minute sweeps for a dedicated balancing script or run test files in parallel headless processes when validating the whole suite.
+
 ### Step 4: Update the scope and report
 
 - **Only mark what actually landed.** Confirm first: files written, code present and typechecking; data layer task → migration applied and schema confirmed live, not merely generated. Interrupted or half done sub task → leave the task unchecked, keep the feature `in-progress`, report exactly what's incomplete and why. Never mark a task `done` on an unverified or incomplete build.
