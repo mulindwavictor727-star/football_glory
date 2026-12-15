@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "coastal_united",
+  "name": "Coastal United",
+  "short_name": "CUS",
+  "style_tag": "high_press",
+  "home_kit": {"primary_hex": "#F5F7FA", "secondary_hex": "#246BCE", "number_hex": "#246BCE"},
+  "away_kit": {"primary_hex": "#171B24", "secondary_hex": "#F1C40F", "number_hex": "#F1C40F"},
+  "default_setup_id": "coastal_united_352",
+  "players": [
+    {"schema_version":1,"id":"coastal_1","name":"Ari Cole","shirt_number":1,"natural_position":"GK","secondary_positions":[],"outfield_attrs":{"passing":68},"gk_attrs":{"reflexes":77,"handling":74,"distribution":82},"personality":{"composed":79,"tactical_awareness":76},"ext":{}},
+    {"schema_version":1,"id":"coastal_2","name":"Sam West","shirt_number":4,"natural_position":"CB","secondary_positions":["DM"],"outfield_attrs":{"passing":78,"tackling":76,"positioning":79,"vision":75,"pace":70,"strength":72,"composure":80},"gk_attrs":{},"personality":{"team_oriented":82,"composed":80},"ext":{}},
+    {"schema_version":1,"id":"coastal_3","name":"Nico Hart","shirt_number":5,"natural_position":"CB","secondary_positions":["CB"],"outfield_attrs":{"passing":82,"tackling":73,"positioning":80,"vision":78,"pace":68,"strength":74,"composure":81},"gk_attrs":{},"personality":{"creative":68,"tactical_awareness":84},"ext":{}},
+    {"schema_version":1,"id":"coastal_4","name":"Ruben Fox","shirt_number":6,"natural_position":"CB","secondary_positions":["DM"],"outfield_attrs":{"passing":74,"tackling":79,"positioning":78,"pace":71,"strength":76,"composure":76},"gk_attrs":{},"personality":{"aggressive":75,"team_oriented":80},"ext":{}},
+    {"schema_version":1,"id":"coastal_5","name":"Kai Shore","shirt_number":2,"natural_position":"W","secondary_positions":["FB","AM"],"outfield_attrs":{"passing":76,"dribbling":78,"ball_control":77,"tackling":69,"positioning":72,"pace":86,"stamina":84,"composure":73},"gk_attrs":{},"personality":{"determined":80,"creative":77},"ext":{}},
+    {"schema_version":1,"id":"coastal_6","name":"Omar Finch","shirt_number":8,"natural_position":"DM","secondary_positions":["CM"],"outfield_attrs":{"passing":81,"ball_control":79,"tackling":77,"positioning":82,"vision":80,"pace":70,"stamina":82,"composure":79},"gk_attrs":{},"personality":{"tactical_awareness":85,"team_oriented":82},"ext":{}},
+    {"schema_version":1,"id":"coastal_7","name":"Jamie North","shirt_number":3,"natural_position":"W","secondary_positions":["FB"],"outfield_attrs":{"passing":75,"dribbling":77,"ball_control":76,"tackling":70,"positioning":73,"pace":85,"stamina":85,"composure":72},"gk_attrs":{},"personality":{"aggressive":78,"determined":79},"ext":{}},
+    {"schema_version":1,"id":"coastal_8","name":"Leo Grant","shirt_number":10,"natural_position":"CM","secondary_positions":["AM","DM"],"outfield_attrs":{"passing":83,"shooting":73,"dribbling":80,"ball_control":82,"tackling":71,"positioning":74,"vision":84,"pace":76,"composure":80},"gk_attrs":{},"personality":{"creative":86,"tactical_awareness":82},"ext":{}},
+    {"schema_version":1,"id":"coastal_9","name":"Milo Kane","shirt_number":7,"natural_position":"CM","secondary_positions":["W","AM"],"outfield_attrs":{"passing":79,"shooting":75,"dribbling":82,"ball_control":81,"tackling":72,"vision":78,"pace":81,"stamina":83,"composure":76},"gk_attrs":{},"personality":{"creative":80,"aggressive":71},"ext":{}},
+    {"schema_version":1,"id":"coastal_10","name":"Eli Price","shirt_number":9,"natural_position":"ST","secondary_positions":["W"],"outfield_attrs":{"shooting":83,"dribbling":79,"ball_control":80,"positioning":83,"pace":82,"strength":74,"composure":78},"gk_attrs":{},"personality":{"aggressive":82,"determined":81},"ext":{}},
+    {"schema_version":1,"id":"coastal_11","name":"Yuri Bell","shirt_number":11,"natural_position":"ST","secondary_positions":["W","AM"],"outfield_attrs":{"shooting":80,"dribbling":81,"ball_control":79,"positioning":81,"pace":80,"strength":76,"composure":77},"gk_attrs":{},"personality":{"determined":79,"creative":74},"ext":{}},
+    {"schema_version":1,"id":"coastal_12","name":"Tim Ray","shirt_number":12,"natural_position":"GK","secondary_positions":[],"outfield_attrs":{"passing":62},"gk_attrs":{"reflexes":70,"handling":71,"distribution":74},"personality":{"composed":70},"ext":{}},
+    {"schema_version":1,"id":"coastal_13","name":"Max Dale","shirt_number":13,"natural_position":"CB","secondary_positions":["FB"],"outfield_attrs":{"passing":69,"tackling":71,"positioning":72,"pace":67,"strength":72,"composure":70},"gk_attrs":{},"personality":{"team_oriented":72},"ext":{}},
+    {"schema_version":1,"id":"coastal_14","name":"Nolan Webb","shirt_number":14,"natural_position":"DM","secondary_positions":["CM"],"outfield_attrs":{"passing":72,"tackling":74,"positioning":73,"pace":68,"stamina":76,"composure":71},"gk_attrs":{},"personality":{"tactical_awareness":73},"ext":{}},
+    {"schema_version":1,"id":"coastal_15","name":"Hugo Wynn","shirt_number":15,"natural_position":"W","secondary_positions":["FB"],"outfield_attrs":{"passing":70,"dribbling":74,"tackling":67,"pace":78,"stamina":79,"composure":69},"gk_attrs":{},"personality":{"aggressive":72},"ext":{}},
+    {"schema_version":1,"id":"coastal_16","name":"Ben Knox","shirt_number":16,"natural_position":"ST","secondary_positions":["W"],"outfield_attrs":{"shooting":73,"dribbling":72,"ball_control":72,"positioning":74,"pace":75,"strength":70,"composure":69},"gk_attrs":{},"personality":{"determined":72},"ext":{}},
+    {"schema_version":1,"id":"coastal_17","name":"Isaac Lane","shirt_number":17,"natural_position":"CM","secondary_positions":["DM"],"outfield_attrs":{"passing":74,"dribbling":72,"ball_control":73,"tackling":68,"vision":74,"pace":70,"stamina":76,"composure":71},"gk_attrs":{},"personality":{"team_oriented":73},"ext":{}},
+    {"schema_version":1,"id":"coastal_18","name":"Ryan Pike","shirt_number":18,"natural_position":"W","secondary_positions":["AM","ST"],"outfield_attrs":{"passing":68,"shooting":70,"dribbling":76,"ball_control":74,"pace":80,"stamina":77,"composure":68},"gk_attrs":{},"personality":{"creative":73},"ext":{}}
+  ],
+  "ext": {}
+}

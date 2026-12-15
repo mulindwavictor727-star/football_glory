@@ -11,10 +11,7 @@ func test_match_rng_is_deterministic_for_same_seed() -> void:
 	for _i in range(5):
 		assert_eq(rng_a.ai.randi(), rng_b.ai.randi(), "AI stream must replay identically")
 		assert_almost_eq(
-			rng_a.ball.randf(),
-			rng_b.ball.randf(),
-			0.00001,
-			"Ball stream must replay identically"
+			rng_a.ball.randf(), rng_b.ball.randf(), 0.00001, "Ball stream must replay identically"
 		)
 		assert_eq(
 			rng_a.events.randi_range(1, 100),
@@ -37,9 +34,10 @@ func test_match_runner_fixed_step_and_ai_cadence() -> void:
 	runner.initialize(99)
 
 	var ai_ticks: Array[int] = []
-	runner.tick_completed.connect(func(tick_index: int, ai_ticked: bool) -> void:
-		if ai_ticked:
-			ai_ticks.append(tick_index)
+	runner.tick_completed.connect(
+		func(tick_index: int, ai_ticked: bool) -> void:
+			if ai_ticked:
+				ai_ticks.append(tick_index)
 	)
 
 	for _i in range(6):
@@ -76,19 +74,9 @@ func test_sim_scripts_have_no_presentation_dependencies() -> void:
 		"func _process",
 		"func _physics_process",
 	]
-	var sim_files: Array[String] = [
-		"res://src/sim/match_rng.gd",
-		"res://src/sim/match_runner.gd",
-	]
-
-	for path in sim_files:
-		var content: String = FileAccess.get_file_as_string(path)
-		assert_false(content.is_empty(), "Expected sim file to exist: %s" % path)
-		for token in forbidden:
-			assert_false(
-				content.contains(token),
-				"Sim file %s must not reference %s" % [path, token]
-			)
+	var directories: Array[String] = ["res://src/sim", "res://src/data"]
+	for directory_path: String in directories:
+		_scan_sim_directory(directory_path, forbidden)
 
 
 # covers: AC-2
@@ -142,6 +130,62 @@ func test_match_runner_initializes_with_default_seed_when_advanced() -> void:
 	assert_eq(int(snap["tick_count"]), 1)
 
 
+func test_match_runner_carries_accumulator_across_frames() -> void:
+	var runner: MatchRunner = add_child_autofree(MatchRunner.new())
+	runner.initialize(21)
+
+	var first_steps: int = runner.advance_frame(MatchRunner.FIXED_DT * 0.5)
+	var second_steps: int = runner.advance_frame(MatchRunner.FIXED_DT * 0.5)
+
+	assert_eq(first_steps, 0)
+	assert_eq(second_steps, 1)
+	assert_eq(int(runner.get_snapshot()["tick_count"]), 1)
+
+
+func test_match_runner_rejects_nan_and_infinite_values() -> void:
+	var runner: MatchRunner = add_child_autofree(MatchRunner.new())
+	runner.initialize(21)
+
+	runner.set_speed_multiplier(INF)
+	assert_eq(runner.get_snapshot()["speed_multiplier"], 0.0)
+	assert_eq(runner.advance_frame(NAN), 0)
+
+
+func test_match_runner_get_rng_and_snapshot_initialize_lazily() -> void:
+	var runner: MatchRunner = add_child_autofree(MatchRunner.new())
+
+	var rng: MatchRng = runner.get_rng()
+	var snap: Dictionary = runner.get_snapshot()
+
+	assert_not_null(rng)
+	assert_eq(int(snap["master_seed"]), 1)
+
+
+func _scan_sim_directory(directory_path: String, forbidden: Array[String]) -> void:
+	var directory: DirAccess = DirAccess.open(directory_path)
+	assert_not_null(directory, "Expected directory to exist: %s" % directory_path)
+	if directory == null:
+		return
+	directory.list_dir_begin()
+	var file_name: String = directory.get_next()
+	while not file_name.is_empty():
+		if file_name == "." or file_name == "..":
+			file_name = directory.get_next()
+			continue
+		var path: String = directory_path + "/" + file_name
+		if directory.current_is_dir():
+			_scan_sim_directory(path, forbidden)
+		elif file_name.ends_with(".gd"):
+			var content: String = FileAccess.get_file_as_string(path)
+			assert_false(content.is_empty(), "Expected script file to exist: %s" % path)
+			for token: String in forbidden:
+				assert_false(
+					content.contains(token), "Script %s must not reference %s" % [path, token]
+				)
+		file_name = directory.get_next()
+	directory.list_dir_end()
+
+
 # covers: AC-2
 func test_main_scene_displays_and_updates_simulation_status() -> void:
 	var main_scene: Control = load("res://scenes/main.tscn").instantiate()
@@ -151,14 +195,12 @@ func test_main_scene_displays_and_updates_simulation_status() -> void:
 	var runner: MatchRunner = main_scene.get_node("MatchRunner")
 
 	assert_eq(
-		status_label.text,
-		"Football Glory · Scaffold Ready\nSeed: 2026 · Sim Tick: 0 · AI Tick: 0"
+		status_label.text, "Football Glory · Scaffold Ready\nSeed: 2026 · Sim Tick: 0 · AI Tick: 0"
 	)
 
 	for _i in range(3):
 		runner.step_tick()
 
 	assert_eq(
-		status_label.text,
-		"Football Glory · Scaffold Ready\nSeed: 2026 · Sim Tick: 3 · AI Tick: 1"
+		status_label.text, "Football Glory · Scaffold Ready\nSeed: 2026 · Sim Tick: 3 · AI Tick: 1"
 	)

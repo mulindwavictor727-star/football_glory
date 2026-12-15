@@ -1,0 +1,42 @@
+[gd_scene format=3 uid="uid://bfyn1gicr2lbq"]
+
+[ext_resource type="Texture2D" uid="uid://bvl2kqpnx0qqn" path="res://Assets/player_character_poses/stitch_football_sprite_back_pose_design/running/player_front_run_frame_1_left_leg_up.png" id="1_g2els"]
+[ext_resource type="Texture2D" uid="uid://dx237uukwo20e" path="res://Assets/player_character_poses/stitch_football_sprite_back_pose_design/running/player_front_run_frame_2_right_leg_up.png" id="2_qhqgy"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_1vivr"]
+size = Vector2(42, 242)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_1vivr"]
+animations = [{
+"frames": [],
+"loop": 1,
+"name": &"default",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.7,
+"texture": ExtResource("1_g2els")
+}, {
+"duration": 1.7,
+"texture": ExtResource("2_qhqgy")
+}],
+"loop": 1,
+"name": &"run_forward",
+"speed": 7.5
+}]
+
+[node name="player" type="Node2D" unique_id=2091350747]
+
+[node name="CharacterBody2D" type="CharacterBody2D" parent="." unique_id=1150099448]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="CharacterBody2D" unique_id=335898168]
+visible = false
+position = Vector2(-1, 3)
+shape = SubResource("RectangleShape2D_1vivr")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="CharacterBody2D" unique_id=266300422]
+position = Vector2(-2, 2)
+scale = Vector2(0.32, 0.32)
+sprite_frames = SubResource("SpriteFrames_1vivr")
+animation = &"run_forward"
+frame_progress = 0.2931385

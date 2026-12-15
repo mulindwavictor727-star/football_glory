@@ -4,11 +4,13 @@ extends Control
 
 const DEFAULT_MATCH_SEED: int = 2026
 
-@onready var _status_label: Label = $CenterContainer/StatusLabel
 var _match_runner: MatchRunner
+
+@onready var _status_label: Label = $CenterContainer/StatusLabel
 
 
 func _ready() -> void:
+	UiInputConfig.register_default_actions()
 	_match_runner = MatchRunner.new()
 	_match_runner.name = "MatchRunner"
 	add_child(_match_runner)

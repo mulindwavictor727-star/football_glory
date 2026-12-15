@@ -1,7 +1,7 @@
 # 0001. Stack and Architecture Foundation
 
 **Date**: 2026-12-01
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 
@@ -71,11 +71,11 @@ res://
 
 ## Follow-up
 
-- [ ] Install GUT into `addons/gut/` and ensure the `godot` binary is available on `PATH` (or a documented path) for `godot --headless` test runs.
-- [ ] Install and enable the GDScript Formatter editor plugin in Godot 4.7, and turn on strict static typing warnings in `project.godot`.
+- [x] Install GUT into `addons/gut/` and ensure the `godot` binary is available on `PATH` (or a documented path) for `godot --headless` test runs.
+- [x] Install and enable the GDScript Formatter editor plugin in Godot 4.7, and turn on strict static typing warnings in `project.godot`. (Strict warnings are active in `project.godot`; `gdtoolkit` 4.5.0 CLI and `.git/hooks/pre-commit` were chosen instead of the editor formatter plugin for Feature 2.)
 - [ ] Install the seven selected Godot, GDScript, and GUT community skills once GitHub TLS root trust works on this machine (`npx skills add gamedev-skills/awesome-gamedev-agent-skills@godot-gdscript -y`, `@godot-nodes-scenes`, `@godot-ui-control`, `@godot-signals-groups`, `@godot-gdscript-headless-testing`, `wshobson/agents@godot-gdscript-patterns`, and `affaan-m/ecc@godot-testing`; automated install failed with `SEC_E_UNTRUSTED_ROOT`).
 - [ ] Configure release export presets to exclude `addons/godot_ai/`, `addons/ziva_agent/`, `addons/gut/`, `tests/`, and the `_mcp_game_helper` dev autoload.
-- [ ] Run `/audit` after scaffolding `src/` and `tests/` to record the real folder layout, headless test command, and installed skills in `AGENTS.md`.
+- [x] Run `/audit` after scaffolding `src/` and `tests/` to record the real folder layout, headless test command, and installed skills in `AGENTS.md`.
 
 ## Rationale
 
