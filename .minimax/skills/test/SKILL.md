@@ -168,6 +168,10 @@ Ask: "Tests will be written for <N> changed files. Run the suite after writing?"
 
 Set `RUN_AFTER = yes | no` and apply it at write time.
 
+**Fast Godot test runs:** when writing or running GUT tests in Godot, keep iteration fast:
+- When `RUN_AFTER = yes` for a feature test file, run `-gselect=<test_file>.gd` (or `-gtest=res://tests/<test_file>.gd`) rather than the full GUT suite unless shared core files changed.
+- Override `config.tuning.half_duration_sec` to `90.0` or `120.0` in sweep or count tests instead of full `300.0` s halves, cap replay determinism checks at `900` to `1,800` ticks, and keep 6 or more seed full 10 minute sweeps separate.
+
 #### 8. Write the suite (main thread)
 
 The main thread writes the tests itself. Do not spawn a writer. Resolve this skill's folder to an absolute path and Read `agent-prompt.md` and `writing-guide.md` now (only now, at write time): `agent-prompt.md` is your operating template, `writing-guide.md` is the strategy, tool rules, iteration loop, and report format you follow. Reading the changed files under test is the one expensive part; for a large or unfamiliar set, offload just the reading to a read only `scout` subagent on the cheapest model (Claude Code: `haiku`, not inheriting the session model) that returns a compact map, then write from it.

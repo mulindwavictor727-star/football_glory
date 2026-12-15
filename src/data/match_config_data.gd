@@ -10,6 +10,8 @@ var home_club: ClubData = ClubData.new()
 var away_club: ClubData = ClubData.new()
 var home_setup: TacticalSetupData = TacticalSetupData.new()
 var away_setup: TacticalSetupData = TacticalSetupData.new()
+var home_formation: FormationData = FormationData.new()
+var away_formation: FormationData = FormationData.new()
 var home_kit_resolved: KitPaletteData = KitPaletteData.new()
 var away_kit_resolved: KitPaletteData = KitPaletteData.new()
 var use_away_kit_for_away: bool = false
@@ -27,6 +29,12 @@ func clone() -> MatchConfigData:
 	copied.away_club = away_club.clone() if away_club != null else ClubData.new()
 	copied.home_setup = home_setup.clone() if home_setup != null else TacticalSetupData.new()
 	copied.away_setup = away_setup.clone() if away_setup != null else TacticalSetupData.new()
+	copied.home_formation = (
+		home_formation.clone() if home_formation != null else FormationData.new()
+	)
+	copied.away_formation = (
+		away_formation.clone() if away_formation != null else FormationData.new()
+	)
 	copied.home_kit_resolved = (
 		home_kit_resolved.clone() if home_kit_resolved != null else KitPaletteData.new()
 	)

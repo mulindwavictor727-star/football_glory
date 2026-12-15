@@ -10,7 +10,9 @@ func build(
 	away_club: ClubData,
 	away_setup: TacticalSetupData,
 	tuning: MatchTuningData,
-	seed: int
+	seed: int,
+	home_formation: FormationData = null,
+	away_formation: FormationData = null
 ) -> MatchConfigResultData:
 	var result: MatchConfigResultData = MatchConfigResultData.new()
 	if (
@@ -23,13 +25,21 @@ func build(
 		result.errors = ["match config build received null input"]
 		return result
 	var errors: Array[String] = _validate_lineup(home_club, home_setup)
-	errors.append_array(_validate_lineup(away_club, away_setup))
+	var resolved_away_club: ClubData = away_club
+	var resolved_away_setup: TacticalSetupData = away_setup
 	if home_club.id == away_club.id:
-		errors.append("match config cannot use the same club twice")
+		var mirror: Dictionary = _disambiguate_mirror(away_club, away_setup)
+		resolved_away_club = mirror["club"]
+		resolved_away_setup = mirror["setup"]
+		errors.append_array(_validate_lineup(resolved_away_club, resolved_away_setup))
+	else:
+		errors.append_array(_validate_lineup(away_club, away_setup))
+	errors.append_array(_validate_formation(home_setup, home_formation, "home"))
+	errors.append_array(_validate_formation(away_setup, away_formation, "away"))
 	var home_player_ids: Dictionary = {}
 	for player: PlayerData in home_club.players:
 		home_player_ids[player.id] = true
-	for player: PlayerData in away_club.players:
+	for player: PlayerData in resolved_away_club.players:
 		if home_player_ids.has(player.id):
 			errors.append("match config contains shared player id %s" % player.id)
 	if not errors.is_empty():
@@ -40,22 +50,49 @@ func build(
 	config.match_id = _generate_match_id(home_club.id, away_club.id)
 	config.master_seed = seed
 	config.home_club_id = home_club.id
-	config.away_club_id = away_club.id
+	config.away_club_id = resolved_away_club.id
 	config.tuning_id = tuning.id
 	config.home_club = home_club.clone()
-	config.away_club = away_club.clone()
+	config.away_club = resolved_away_club.clone()
 	config.home_setup = home_setup.clone()
-	config.away_setup = away_setup.clone()
+	config.away_setup = resolved_away_setup.clone()
+	if home_formation != null:
+		config.home_formation = home_formation.clone()
+	if away_formation != null:
+		config.away_formation = away_formation.clone()
 	config.tuning = tuning.clone()
 	config.home_kit_resolved = home_club.home_kit.clone()
 	config.away_kit_resolved = away_club.home_kit.clone()
 	config.use_away_kit_for_away = _kit_clash(
-		home_club.home_kit, away_club.home_kit, tuning.kit_clash_distance
+		home_club.home_kit, resolved_away_club.home_kit, tuning.kit_clash_distance
 	)
 	if config.use_away_kit_for_away:
-		config.away_kit_resolved = away_club.away_kit.clone()
+		config.away_kit_resolved = resolved_away_club.away_kit.clone()
 	result.config = config
 	return result
+
+
+func _disambiguate_mirror(away_club: ClubData, away_setup: TacticalSetupData) -> Dictionary:
+	var suffix: String = "_away"
+	var club_copy: ClubData = away_club.clone()
+	club_copy.id = _suffixed_id(club_copy.id, suffix)
+	for player: PlayerData in club_copy.players:
+		player.id = _suffixed_id(player.id, suffix)
+	var setup_copy: TacticalSetupData = away_setup.clone()
+	setup_copy.club_id = club_copy.id
+	for slot: TacticalSlotData in setup_copy.slots:
+		slot.player_id = _suffixed_id(slot.player_id, suffix)
+	for index: int in range(setup_copy.bench_player_ids.size()):
+		setup_copy.bench_player_ids[index] = _suffixed_id(
+			setup_copy.bench_player_ids[index], suffix
+		)
+	return {"club": club_copy, "setup": setup_copy}
+
+
+func _suffixed_id(id: String, suffix: String) -> String:
+	var max_base_len: int = 64 - suffix.length()
+	var base: String = id.substr(0, max_base_len) if id.length() > max_base_len else id
+	return base.trim_suffix("_").trim_suffix("-") + suffix
 
 
 func _validate_lineup(club: ClubData, setup: TacticalSetupData) -> Array[String]:
@@ -108,6 +145,22 @@ func _validate_lineup(club: ClubData, setup: TacticalSetupData) -> Array[String]
 	for player_id: Variant in ids:
 		if not roster_ids.has(player_id):
 			errors.append("match lineup contains non roster player %s" % player_id)
+	for bench_id: Variant in bench_ids:
+		if not roster_ids.has(bench_id):
+			errors.append("match lineup contains non roster bench player %s" % bench_id)
+	return errors
+
+
+func _validate_formation(
+	setup: TacticalSetupData, formation: FormationData, side: String
+) -> Array[String]:
+	var errors: Array[String] = []
+	if formation == null:
+		return errors
+	if formation.id != setup.formation_id:
+		errors.append("match config %s formation id does not match setup" % side)
+	if formation.slots.size() != 11:
+		errors.append("match config %s formation must contain exactly 11 slots" % side)
 	return errors
 
 

@@ -20,9 +20,7 @@ func set_variant(value: Variant) -> void:
 
 
 func apply_palette(palette: ClubThemePalette) -> void:
-	if palette == null:
-		return
-	accent_color = palette.accent
+	accent_color = palette.accent if palette != null else UiTokens.ACCENT_GOLD
 	if is_inside_tree():
 		_apply_variant()
 

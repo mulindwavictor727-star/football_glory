@@ -44,30 +44,33 @@ func set_club_theme(club: ClubData) -> void:
 	if kit == null:
 		return
 	var accent: Color = ContrastGuard.safe_club_accent(Color.html(kit.primary_hex))
-	_palette = ClubThemePalette.new().with_values(
-		club.id, accent, UiTokens.TEXT_PRIMARY, accent, Color(accent, 0.18), false
+	var secondary: Color = Color.html(kit.secondary_hex)
+	set_theme_palette(
+		ClubThemePalette.new().with_values(
+			club.id, accent, secondary, accent, Color(accent, 0.18), false
+		)
 	)
-	_header.add_theme_stylebox_override("panel", _panel_style(accent))
-	_sync_navigation_palettes()
 
 
 func set_theme_palette(palette: ClubThemePalette) -> void:
 	if palette == null:
 		palette = ClubThemePalette.new()
 	_palette = palette
-	_header.add_theme_stylebox_override("panel", _panel_style(palette.accent))
+	if _header != null:
+		_header.add_theme_stylebox_override("panel", _panel_style(palette.accent))
 	_sync_navigation_palettes()
 
 
 func set_layout_width(width: float) -> void:
+	var has_nav: bool = not nav_items.is_empty()
 	if width >= UiTokens.NARROW_BREAKPOINT_PX:
 		_layout_mode = LayoutMode.DESKTOP
-		_navigation.visible = true
+		_navigation.visible = has_nav
 		_narrow_bar.visible = false
 	else:
 		_layout_mode = LayoutMode.NARROW
 		_navigation.visible = false
-		_narrow_bar.visible = true
+		_narrow_bar.visible = has_nav
 	queue_redraw()
 
 

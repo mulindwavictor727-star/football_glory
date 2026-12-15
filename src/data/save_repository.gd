@@ -196,6 +196,7 @@ func _load_tactic(path: String, warnings: Array[String]) -> Variant:
 					data.has("schema_version")
 					and (data["schema_version"] is int or data["schema_version"] is float)
 					and int(data["schema_version"]) == 1
+					and float(data["schema_version"]) == 1.0
 				)
 				if not valid_schema:
 					warnings.append("skipped incompatible tactic file: " + path)
@@ -230,6 +231,7 @@ func _load_report(path: String, warnings: Array[String]) -> Variant:
 					data.has("schema_version")
 					and (data["schema_version"] is int or data["schema_version"] is float)
 					and int(data["schema_version"]) == 1
+					and float(data["schema_version"]) == 1.0
 				)
 				if not valid_schema:
 					warnings.append("skipped incompatible report file: " + path)

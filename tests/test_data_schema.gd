@@ -271,6 +271,201 @@ func test_save_repository_persists_and_skips_corrupt_json() -> void:
 	assert_eq(loaded_report.ext["custom_report_field"], "preserved")
 
 
+# covers: AC-2, AC-5
+func test_match_snapshots_round_trip_renderable_fields() -> void:
+	var ball: BallSnapshotData = BallSnapshotData.new()
+	ball.position = Vector2(12.5, 37.25)
+	ball.velocity = Vector2(4.0, -2.0)
+	ball.owner_player_id = "harbor_9"
+	ball.last_touch_team_id = "harbor_fc"
+	ball.kick_cooldown_ticks = 3
+	var restored_ball: BallSnapshotData = BallSnapshotData.new().from_dict(ball.to_dict())
+
+	assert_eq(restored_ball.position, ball.position)
+	assert_eq(restored_ball.velocity, ball.velocity)
+	assert_eq(restored_ball.owner_player_id, ball.owner_player_id)
+	assert_eq(restored_ball.last_touch_team_id, ball.last_touch_team_id)
+	assert_eq(restored_ball.kick_cooldown_ticks, ball.kick_cooldown_ticks)
+
+	var player: PlayerMatchData = PlayerMatchData.new()
+	player.player_id = "harbor_9"
+	player.team_id = "harbor_fc"
+	player.position = Vector2(20.0, 40.0)
+	player.velocity = Vector2(1.0, 2.0)
+	player.stamina = 82.5
+	player.state = "chase"
+	player.facing_dir = Vector2.RIGHT
+	player.shirt_number = 9
+	player.role_group = "FWD"
+	var restored_player: PlayerMatchData = PlayerMatchData.new().from_dict(player.to_dict())
+
+	assert_eq(restored_player.position, player.position)
+	assert_eq(restored_player.velocity, player.velocity)
+	assert_eq(restored_player.stamina, player.stamina)
+	assert_eq(restored_player.state, player.state)
+	assert_eq(restored_player.facing_dir, player.facing_dir)
+	assert_eq(restored_player.shirt_number, player.shirt_number)
+	assert_eq(restored_player.role_group, player.role_group)
+
+
+# covers: AC-2, AC-4
+func test_match_config_clone_copies_formation_snapshots() -> void:
+	var config: MatchConfigData = MatchConfigData.new()
+	var formation: FormationData = FormationData.new()
+	formation.id = "test_formation"
+	var slot: FormationSlotData = FormationSlotData.new()
+	slot.anchor = Vector2(0.35, 0.4)
+	formation.slots.append(slot)
+	config.home_formation = formation
+	config.away_formation = formation.clone()
+
+	var copied: MatchConfigData = config.clone()
+	copied.home_formation.slots[0].anchor = Vector2(0.8, 0.8)
+
+	assert_eq(config.home_formation.slots[0].anchor, Vector2(0.35, 0.4))
+	assert_eq(copied.away_formation.slots[0].anchor, Vector2(0.35, 0.4))
+
+
+# covers: AC-3, AC-4
+func test_match_tuning_loads_simulation_values() -> void:
+	var registry: DataRegistry = DataRegistry.new()
+	var result: LoadResultData = registry.load_all("res://data")
+	var tuning: MatchTuningData = result.tuning
+
+	assert_eq(result.errors, [])
+	assert_eq(tuning.ball_drag, 0.85)
+	assert_eq(tuning.ball_bounce, 0.78)
+	assert_eq(tuning.ball_capture_radius_m, 1.8)
+	assert_eq(tuning.kick_cooldown_ticks, 8)
+	assert_eq(tuning.kick_speed_pass_mps, 14.5)
+	assert_eq(tuning.kick_speed_shot_mps, 30.0)
+	assert_eq(tuning.player_base_speed_mps, 6.4)
+	assert_eq(tuning.player_chase_speed_mps, 7.2)
+	assert_eq(tuning.gk_lateral_speed_mps, 5.6)
+	assert_eq(tuning.gk_base_offset_m, 3.5)
+	assert_eq(tuning.gk_max_advance_m, 28.0)
+
+
+# covers: AC-2, AC-4
+func test_match_config_builder_copies_resolved_formations() -> void:
+	var registry: DataRegistry = DataRegistry.new()
+	registry.load_all("res://data")
+	var home_club: ClubData = registry.get_club("harbor_fc")
+	var away_club: ClubData = registry.get_club("redwood_athletic")
+	var home_setup: TacticalSetupData = registry.get_tactic("harbor_fc_442")
+	var away_setup: TacticalSetupData = registry.get_tactic("redwood_athletic_433")
+	var home_formation: FormationData = registry.get_formation(home_setup.formation_id)
+	var away_formation: FormationData = registry.get_formation(away_setup.formation_id)
+	var builder: MatchConfigBuilder = MatchConfigBuilder.new()
+	var result: MatchConfigResultData = builder.build(
+		home_club,
+		home_setup,
+		away_club,
+		away_setup,
+		registry.get_tuning(),
+		303,
+		home_formation,
+		away_formation
+	)
+
+	assert_eq(result.errors, [])
+	assert_not_null(result.config)
+	assert_ne(result.config.home_formation, home_formation)
+	assert_ne(result.config.away_formation, away_formation)
+	assert_eq(result.config.home_formation.to_dict(), home_formation.to_dict())
+	assert_eq(result.config.away_formation.to_dict(), away_formation.to_dict())
+
+
+# covers: AC-6
+func test_save_repository_skips_bad_nested_types_and_recovers_backup() -> void:
+	var root: String = "user://test_save_recovery"
+	var repository: SaveRepository = SaveRepository.new()
+	repository.init(root)
+
+	var registry: DataRegistry = DataRegistry.new()
+	registry.load_all("res://data")
+	var setup: TacticalSetupData = registry.get_tactic("harbor_fc_442").clone()
+	setup.id = "harbor_backup_only"
+	setup.is_custom = true
+	var bak_path: String = root.path_join("tactics").path_join("harbor_backup_only.json.bak")
+	var bak_file: FileAccess = FileAccess.open(bak_path, FileAccess.WRITE)
+	bak_file.store_string(JSON.stringify(setup.to_dict()))
+	bak_file.close()
+
+	var bad_ext_data: Dictionary = setup.to_dict()
+	bad_ext_data["id"] = "harbor_bad_ext"
+	bad_ext_data["ext"] = null
+	var bad_ext_path: String = root.path_join("tactics").path_join("harbor_bad_ext.json")
+	var bad_ext_file: FileAccess = FileAccess.open(bad_ext_path, FileAccess.WRITE)
+	bad_ext_file.store_string(JSON.stringify(bad_ext_data))
+	bad_ext_file.close()
+
+	var bad_anchor_data: Dictionary = setup.to_dict()
+	bad_anchor_data["id"] = "harbor_bad_anchor"
+	bad_anchor_data["slots"][0]["custom_anchor"] = []
+	var bad_anchor_path: String = root.path_join("tactics").path_join("harbor_bad_anchor.json")
+	var bad_anchor_file: FileAccess = FileAccess.open(bad_anchor_path, FileAccess.WRITE)
+	bad_anchor_file.store_string(JSON.stringify(bad_anchor_data))
+	bad_anchor_file.close()
+
+	var loaded: LoadResultData = repository.load_tactics("harbor_fc")
+	assert_eq(loaded.tactics.size(), 1)
+	assert_eq(loaded.tactics[0].id, "harbor_backup_only")
+	assert_true(loaded.warnings.size() >= 3)
+	DirAccess.remove_absolute(root.path_join("tactics").path_join("harbor_backup_only.json"))
+	DirAccess.remove_absolute(bad_ext_path)
+	DirAccess.remove_absolute(bad_anchor_path)
+
+
+# covers: AC-5, AC-6
+func test_data_registry_rejects_out_of_order_slots_and_missing_tuning_version() -> void:
+	var registry: DataRegistry = DataRegistry.new()
+	var errors: Array[String] = []
+	var bad_tuning: Dictionary = {"id": "default"}
+	assert_false(registry._validate_raw_schema_version(bad_tuning, "match tuning", errors))
+	assert_false(errors.is_empty())
+
+	var formation: FormationData = FormationData.new()
+	formation.id = "out_of_order"
+	for index: int in range(11):
+		var slot: FormationSlotData = FormationSlotData.new()
+		slot.slot_index = 1 if index == 0 else (0 if index == 1 else index)
+		slot.position_code = "GK" if slot.slot_index == 0 else "CB"
+		slot.anchor = Vector2(0.5, 0.5)
+		slot.allowed_duties = ["defend"]
+		formation.slots.append(slot)
+	var formation_errors: Array[String] = registry._validate_formation(formation)
+	assert_false(formation_errors.is_empty())
+
+
+# covers: AC-5
+func test_match_config_builder_rejects_bad_bench_and_generates_unique_ids() -> void:
+	var registry: DataRegistry = DataRegistry.new()
+	registry.load_all("res://data")
+	var home_club: ClubData = registry.get_club("harbor_fc")
+	var away_club: ClubData = registry.get_club("redwood_athletic")
+	var home_setup: TacticalSetupData = registry.get_tactic("harbor_fc_442").clone()
+	var away_setup: TacticalSetupData = registry.get_tactic("redwood_athletic_433").clone()
+	var builder: MatchConfigBuilder = MatchConfigBuilder.new()
+
+	var first: MatchConfigResultData = builder.build(
+		home_club, home_setup, away_club, away_setup, registry.get_tuning(), -42
+	)
+	var second: MatchConfigResultData = builder.build(
+		home_club, home_setup, away_club, away_setup, registry.get_tuning(), -42
+	)
+	assert_eq(first.errors, [])
+	assert_eq(second.errors, [])
+	assert_ne(first.config.match_id, second.config.match_id)
+	assert_false(first.config.match_id.begins_with("-"))
+
+	home_setup.bench_player_ids.append("missing_player")
+	var invalid_bench: MatchConfigResultData = builder.build(
+		home_club, home_setup, away_club, away_setup, registry.get_tuning(), 42
+	)
+	assert_false(invalid_bench.errors.is_empty())
+
+
 # covers: AC-5
 func test_match_config_generates_unique_slug_safe_ids() -> void:
 	var registry: DataRegistry = DataRegistry.new()

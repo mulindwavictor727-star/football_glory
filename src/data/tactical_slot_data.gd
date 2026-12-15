@@ -22,7 +22,11 @@ func from_dict(data: Dictionary) -> TacticalSlotData:
 	has_custom_anchor = bool(data.get("has_custom_anchor", false))
 	var anchor_variant: Variant = data.get("custom_anchor", {})
 	var anchor_value: Dictionary = anchor_variant if anchor_variant is Dictionary else {}
-	custom_anchor = Vector2(float(anchor_value.get("x", 0.0)), float(anchor_value.get("y", 0.5)))
+	var raw_x: Variant = anchor_value.get("x", 0.0)
+	var raw_y: Variant = anchor_value.get("y", 0.5)
+	var anchor_x: float = float(raw_x) if raw_x is int or raw_x is float else 0.0
+	var anchor_y: float = float(raw_y) if raw_y is int or raw_y is float else 0.5
+	custom_anchor = Vector2(anchor_x, anchor_y)
 	role_id = str(data.get("role_id", "gk"))
 	duty = str(data.get("duty", "support"))
 	stay_back = bool(data.get("stay_back", false))
