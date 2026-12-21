@@ -21,6 +21,7 @@ var _set_piece_logic: SetPieceLogic = SetPieceLogic.new()
 var _team_contexts: Dictionary = {}
 var _brains: Dictionary = {}
 var _gk_save_resolved: bool = false
+var _resolved_kick_seq: int = -1
 var _kickoff_team_id: String = ""
 var _home_possession_ticks: int = 0
 var _away_possession_ticks: int = 0
@@ -207,8 +208,12 @@ func _run_ai_tick() -> void:
 func _try_goalkeeper_saves() -> void:
 	if _state.ball == null:
 		return
+	var kick_seq: int = int(_state.ext.get("kick_seq", 0))
+	if kick_seq != _resolved_kick_seq:
+		_gk_save_resolved = false
 	if not _state.ball.owner_player_id.is_empty():
 		_gk_save_resolved = false
+		_resolved_kick_seq = kick_seq
 		return
 	if _gk_save_resolved:
 		return
@@ -232,6 +237,7 @@ func _try_goalkeeper_saves() -> void:
 		if to_goal.normalized().dot(_state.ball.velocity.normalized()) <= 0.4:
 			continue
 		_gk_save_resolved = true
+		_resolved_kick_seq = kick_seq
 		var gk_data: PlayerData = _find_roster_player(player.player_id)
 		var outcome: String = _duel_resolver.resolve_gk_save(
 			player, gk_data, _state.ball, _config.tuning, _rng
@@ -242,6 +248,7 @@ func _try_goalkeeper_saves() -> void:
 		stats.saves += 1
 		if outcome == "catch":
 			_state.ball.owner_player_id = player.player_id
+			_state.ball.last_touch_player_id = player.player_id
 			_state.ball.last_touch_team_id = player.team_id
 			_state.ball.velocity = Vector2.ZERO
 			_state.ball.kick_cooldown_ticks = 0
@@ -253,6 +260,7 @@ func _try_goalkeeper_saves() -> void:
 				away_y if own_goal_y == 0.0 else -away_y,
 			)
 			_state.ball.owner_player_id = ""
+			_state.ball.last_touch_player_id = player.player_id
 			_state.ball.last_touch_team_id = player.team_id
 		var brain: PlayerBrainState = _brains.get(player.player_id)
 		if brain != null:
@@ -311,9 +319,11 @@ func _reset_for_kickoff() -> void:
 		_state.players, _config, _kickoff_team_id, half_number
 	)
 	_state.ball.owner_player_id = kicker_id
+	_state.ball.last_touch_player_id = kicker_id
 	_state.ball.last_touch_team_id = _kickoff_team_id
 	_state.possession_team_id = _kickoff_team_id
 	_gk_save_resolved = false
+	_resolved_kick_seq = int(_state.ext.get("kick_seq", 0))
 
 
 func _sync_snapshot_fields() -> void:
@@ -359,6 +369,10 @@ func _resolve_scorer_id(scoring_team_id: String) -> String:
 		var owner: PlayerMatchData = _find_player(_state.ball.owner_player_id)
 		if owner != null and owner.team_id == scoring_team_id:
 			return owner.player_id
+	if not _state.ball.last_touch_player_id.is_empty():
+		var last_touch: PlayerMatchData = _find_player(_state.ball.last_touch_player_id)
+		if last_touch != null and last_touch.team_id == scoring_team_id:
+			return last_touch.player_id
 	var chosen_id: String = ""
 	var best_dist_sq: float = INF
 	for player: PlayerMatchData in _state.players:

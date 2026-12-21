@@ -27,7 +27,7 @@
   "vision_range_max_m": 36.0,
   "vision_cone_half_deg": 65.0,
   "awareness_radius_m": 6.0,
-  "memory_decay_sec": 3.0,
+  "memory_decay_sec": 5.0,
   "stamina_drain_rate": 1.8,
   "stamina_recovery_rate": 0.9,
   "tackle_cooldown_ticks": 15,

@@ -43,6 +43,9 @@ func test_utility_ai_prefers_long_pass_to_open_teammate_and_scales_kick_speed() 
 	state.ball.position = carrier.position
 	var brain: PlayerBrainState = PlayerBrainState.new()
 	brain.reset(carrier.position)
+	# h_wide sits outside the vision cone but inside short term memory, so the
+	# carrier may still consider it as a remembered pass target.
+	brain.memory_positions["h_wide"] = wide_mate.position
 	var frame: PerceptionFrame = PerceptionFrame.new()
 	frame.known_ball_pos = state.ball.position
 	frame.open_space_dir = Vector2(0.0, -1.0)

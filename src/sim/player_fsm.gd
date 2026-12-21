@@ -106,10 +106,12 @@ func _execute_kick(
 	var kick_speed: float = _kick_speed(kind, base_dir.length(), config)
 
 	state.ball.owner_player_id = ""
+	state.ball.last_touch_player_id = player.player_id
 	state.ball.last_touch_team_id = player.team_id
 	state.ball.position = player.position
 	state.ball.velocity = kick_dir * kick_speed
 	state.ball.kick_cooldown_ticks = config.tuning.kick_cooldown_ticks
+	state.ext["kick_seq"] = int(state.ext.get("kick_seq", 0)) + 1
 	player.facing_dir = kick_dir
 	player.state = "kick"
 	brain.target_position = player.position
@@ -252,6 +254,7 @@ func _try_tackle(
 	state.ball.owner_player_id = player.player_id
 	state.ball.position = (player.position + carrier.position) * 0.5
 	state.ball.velocity = Vector2.ZERO
+	state.ball.last_touch_player_id = player.player_id
 	state.ball.last_touch_team_id = player.team_id
 	brain.tackle_cooldown_ticks = config.tuning.tackle_cooldown_ticks
 	brain.fsm_state = "tackle"

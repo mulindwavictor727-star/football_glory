@@ -478,6 +478,71 @@ func test_steer_low_stamina_reduces_sprint_speed() -> void:
 	)
 
 
+# covers: AC-3, AC-5
+func test_engine_rebound_shot_resets_gk_save_resolved_and_credits_shooter() -> void:
+	var config: MatchConfigData = _make_config()
+	config.home_club.players = [_make_roster_player("home_gk", {"reflexes": 95, "handling": 95})]
+	config.away_club.players = [
+		_make_roster_player("away_shooter", {"shooting": 90}),
+		_make_roster_player("away_decoy", {"shooting": 50}),
+	]
+	var engine: MatchEngine = MatchEngine.new()
+	var state: MatchStateData = _make_state([])
+	var gk: PlayerMatchData = _make_player("home_gk", "home")
+	gk.role_group = "GK"
+	gk.position = Vector2(34.0, 103.0)
+	var shooter: PlayerMatchData = _make_player("away_shooter", "away")
+	shooter.position = Vector2(34.0, 95.0)
+	var decoy: PlayerMatchData = _make_player("away_decoy", "away")
+	decoy.position = Vector2(34.0, 104.0)
+	state.players = [gk, shooter, decoy]
+	state.phase = "first_half"
+	state.ball.owner_player_id = shooter.player_id
+	state.ball.position = shooter.position
+	engine._config = config
+	engine._state = state
+	engine._rng = MatchRng.new(12)
+	engine._gk_save_resolved = true
+	engine._resolved_kick_seq = 0
+
+	var brain: PlayerBrainState = PlayerBrainState.new()
+	brain.reset(shooter.position)
+	engine._brains = {
+		"home_gk": PlayerBrainState.new(),
+		"away_shooter": brain,
+		"away_decoy": PlayerBrainState.new(),
+	}
+	engine._player_fsm.set_brains(engine._brains)
+	engine._player_fsm.apply_decision(
+		shooter,
+		brain,
+		{
+			"intent": "shoot",
+			"target_pos": Vector2(34.0, 105.0),
+			"target_player_id": "",
+			"score": 90.0
+		},
+		state,
+		config,
+		engine._rng
+	)
+	state.ball.position = Vector2(34.0, 102.0)
+	state.ball.velocity = Vector2(0.0, 25.0)
+	engine._try_goalkeeper_saves()
+	assert_eq(
+		engine._resolved_kick_seq,
+		int(state.ext.get("kick_seq", 0)),
+		"New shot kick must reset GK save resolution and trigger a save check"
+	)
+	state.ball.owner_player_id = ""
+	state.ball.last_touch_player_id = shooter.player_id
+	assert_eq(
+		engine._resolve_scorer_id("away"),
+		shooter.player_id,
+		"Goal scorer must be the shooter who last touched the ball, not a closer teammate"
+	)
+
+
 func _mean_pass_kick_error(attrs: Dictionary, stamina: float, kicks: int) -> float:
 	var config: MatchConfigData = _make_config()
 	config.home_club.players = [_make_roster_player("kicker", attrs)]

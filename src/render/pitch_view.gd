@@ -36,14 +36,21 @@ func apply_state(state: MatchStateData, config: MatchConfigData) -> void:
 	if _state == null or _state.ball == null or _config == null:
 		return
 	_ensure_tokens()
+	var active_ids: Dictionary = {}
 	var token_scale: float = _token_scale()
 	for player: PlayerMatchData in _state.players:
+		active_ids[player.player_id] = true
 		var token: PlayerTokenView = _tokens.get(player.player_id)
 		if token == null:
 			continue
+		token.visible = true
 		token.position = meter_to_local(player.position)
 		token.scale = Vector2.ONE * token_scale
 		token.apply_spec(_token_spec_for(player))
+	for player_id: Variant in _tokens:
+		var stale_token: PlayerTokenView = _tokens[player_id]
+		if not active_ids.has(player_id):
+			stale_token.visible = false
 	_ball_view.position = meter_to_local(_state.ball.position, false)
 	_ball_view.scale = Vector2.ONE * _token_scale() * 0.5
 	queue_redraw()

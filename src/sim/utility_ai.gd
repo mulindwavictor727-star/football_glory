@@ -115,31 +115,44 @@ func _choose_on_ball(
 
 	var best_pass: Dictionary = {}
 	var best_pass_score: float = -INF
-	var scan_range: float = lerpf(32.0, 56.0, float(attrs.vision) / 100.0)
 	var pass_candidates: Array[PlayerMatchData] = []
+	var candidate_positions: Dictionary = {}
+	var candidate_velocities: Dictionary = {}
 	var seen_ids: Dictionary = {}
 	for teammate: PlayerMatchData in frame.visible_teammates:
 		if teammate.role_group == "GK":
 			continue
 		seen_ids[teammate.player_id] = true
 		pass_candidates.append(teammate)
+		candidate_positions[teammate.player_id] = teammate.position
+		candidate_velocities[teammate.player_id] = teammate.velocity
 	for other: PlayerMatchData in state.players:
 		if other.team_id != player.team_id or other.player_id == player.player_id:
 			continue
 		if other.role_group == "GK" or seen_ids.has(other.player_id):
 			continue
-		var in_memory: bool = brain.memory_positions.has(other.player_id)
-		var dist_to_mate: float = player.position.distance_to(other.position)
-		if in_memory or dist_to_mate <= scan_range:
+		if brain.memory_positions.has(other.player_id):
 			seen_ids[other.player_id] = true
 			pass_candidates.append(other)
+			candidate_positions[other.player_id] = brain.memory_positions[other.player_id]
+			candidate_velocities[other.player_id] = Vector2.ZERO
 
 	for teammate: PlayerMatchData in pass_candidates:
 		var in_cone: bool = _in_list(frame.visible_teammates, teammate.player_id)
+		var receiver_pos: Vector2 = candidate_positions.get(teammate.player_id, teammate.position)
+		var receiver_vel: Vector2 = candidate_velocities.get(teammate.player_id, Vector2.ZERO)
 		var pass_eval: Dictionary = _evaluate_pass(
-			player, teammate, attrs, personality, frame, state, config, in_cone, mentality
+			player,
+			teammate,
+			{"pos": receiver_pos, "vel": receiver_vel, "in_cone": in_cone},
+			attrs,
+			personality,
+			frame,
+			state,
+			config,
+			mentality
 		)
-		var pass_dist: float = player.position.distance_to(teammate.position)
+		var pass_dist: float = player.position.distance_to(receiver_pos)
 		if pass_dist > LONG_PASS_THRESHOLD_M:
 			pass_eval["score"] = (
 				float(pass_eval["score"]) + float(3 - passing_style) * PASS_STYLE_LONG_WEIGHT
@@ -203,19 +216,22 @@ func _choose_on_ball(
 func _evaluate_pass(
 	carrier: PlayerMatchData,
 	receiver: PlayerMatchData,
+	receiver_state: Dictionary,
 	attrs: OutfieldAttrsData,
 	personality: PersonalityData,
 	frame: PerceptionFrame,
 	state: MatchStateData,
 	config: MatchConfigData,
-	in_primary_cone: bool,
 	mentality: int = 3
 ) -> Dictionary:
-	var dist: float = carrier.position.distance_to(receiver.position)
-	var lane_danger: int = _count_lane_opponents(carrier.position, receiver.position, dist, frame)
+	var receiver_pos: Vector2 = receiver_state.get("pos", receiver.position)
+	var receiver_vel: Vector2 = receiver_state.get("vel", Vector2.ZERO)
+	var in_primary_cone: bool = bool(receiver_state.get("in_cone", false))
+	var dist: float = carrier.position.distance_to(receiver_pos)
+	var lane_danger: int = _count_lane_opponents(carrier.position, receiver_pos, dist, frame)
 	var attack_y: float = MatchSides.attack_direction(carrier.team_id, config, _half_number(state))
-	var forward_gain: float = maxf((receiver.position.y - carrier.position.y) * attack_y, 0.0)
-	var receiver_space_m: float = _receiver_open_space(receiver, carrier.team_id, state)
+	var forward_gain: float = maxf((receiver_pos.y - carrier.position.y) * attack_y, 0.0)
+	var receiver_space_m: float = _receiver_open_space(receiver_pos, carrier.team_id, state)
 	var space_bonus: float = clampf(receiver_space_m, 0.0, 14.0) * 0.85
 	var long_bonus: float = 0.0
 	if dist >= 22.0 and dist <= PASS_MAX_DIST_M and receiver_space_m >= 6.5:
@@ -245,18 +261,18 @@ func _evaluate_pass(
 	var lead_sec: float = clampf(
 		dist / PASS_LEAD_REFERENCE_SPEED_MPS, PASS_LEAD_MIN_SEC, PASS_LEAD_MAX_SEC
 	)
-	var lead: Vector2 = receiver.position + receiver.velocity * lead_sec
+	var lead: Vector2 = receiver_pos + receiver_vel * lead_sec
 	return _candidate(score, _clamp_pitch(lead, config), receiver.player_id)
 
 
 func _receiver_open_space(
-	receiver: PlayerMatchData, own_team_id: String, state: MatchStateData
+	receiver_pos: Vector2, own_team_id: String, state: MatchStateData
 ) -> float:
 	var min_dist: float = 16.0
 	for other: PlayerMatchData in state.players:
 		if other.team_id == own_team_id or other.role_group == "GK":
 			continue
-		var d: float = receiver.position.distance_to(other.position)
+		var d: float = receiver_pos.distance_to(other.position)
 		if d < min_dist:
 			min_dist = d
 	return min_dist
@@ -689,7 +705,11 @@ func _personality(roster_player: PlayerData) -> PersonalityData:
 
 
 func _half_number(state: MatchStateData) -> int:
-	return state.half_number if state != null else 1
+	if state == null:
+		return 1
+	if state.phase == "second_half":
+		return 2
+	return state.half_number
 
 
 func _attack_vector(attack_y: float) -> Vector2:

@@ -85,7 +85,7 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("match_toggle_pause"):
-		_set_speed_index(0)
+		_on_pause_pressed()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("match_speed_1"):
 		_set_speed_index(1)
@@ -276,10 +276,12 @@ func _build_overlays() -> void:
 	# Halftime overlay shows only its Continue button.
 	for node_name: String in ["ScoreLabel", "StatsLabel", "ReplayButton", "NewMatchButton"]:
 		_overlay_node(_halftime_overlay, node_name).visible = false
-	# Fulltime overlay hides the halftime Continue button.
+	# Fulltime overlay hides the halftime Continue button and shows its actions.
 	_overlay_node(_fulltime_overlay, "ContinueButton").visible = false
 	_overlay_node(_fulltime_overlay, "ScoreLabel").visible = true
 	_overlay_node(_fulltime_overlay, "StatsLabel").visible = true
+	_overlay_node(_fulltime_overlay, "ReplayButton").visible = true
+	_overlay_node(_fulltime_overlay, "NewMatchButton").visible = true
 
 
 func _overlay_node(overlay: Control, node_name: String) -> CanvasItem:

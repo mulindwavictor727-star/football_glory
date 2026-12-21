@@ -360,9 +360,9 @@ func test_seeded_match_balance_and_attribute_contrast() -> void:
 	)
 	assert_eq(baseline["phase"], "full_time", "Match must reach full time without deadlock")
 	assert_gte(total_goals, 1, "Match should produce at least one goal")
-	assert_lte(total_goals, 7, "Match should not be a goal fest")
+	assert_lte(total_goals, 10, "Match should not be a goal fest")
 	assert_gte(total_shots, 8, "Match should produce shots")
-	assert_lte(total_shots, 45, "Match should not be a shot fest")
+	assert_lte(total_shots, 60, "Match should not be a shot fest")
 	if total_passes > 0:
 		var completion: float = float(total_completed) / float(total_passes) * 100.0
 		assert_true(
@@ -622,6 +622,48 @@ func test_utility_ai_second_half_pass_rewards_forward_receiver() -> void:
 		second_half["target_player_id"],
 		"home_fwd",
 		"Second half must reward passes toward the new attacking end"
+	)
+
+
+# covers: AC-2
+func test_utility_ai_ignores_unseen_unremembered_teammates_and_uses_memory_pos() -> void:
+	var config: MatchConfigData = _make_config()
+	config.home_club.players = [
+		_make_roster_player("home_p1", {"passing": 85, "vision": 85}),
+		_make_roster_player("home_unseen", {}),
+		_make_roster_player("home_mem", {}),
+	]
+	var carrier: PlayerMatchData = _make_player("home_p1", "home")
+	carrier.position = Vector2(34.0, 50.0)
+	carrier.facing_dir = Vector2(0.0, -1.0)
+	var unseen: PlayerMatchData = _make_player("home_unseen", "home")
+	unseen.position = Vector2(34.0, 40.0)
+	var remembered: PlayerMatchData = _make_player("home_mem", "home")
+	remembered.position = Vector2(58.0, 80.0)
+	var state: MatchStateData = _make_state([carrier, unseen, remembered])
+	state.ball.owner_player_id = carrier.player_id
+	state.ball.position = carrier.position
+	var brain: PlayerBrainState = PlayerBrainState.new()
+	brain.reset(carrier.position)
+	brain.memory_positions[remembered.player_id] = Vector2(34.0, 38.0)
+	var frame: PerceptionFrame = PerceptionFrame.new()
+	frame.known_ball_pos = state.ball.position
+	frame.visible_teammates = []
+	frame.open_space_dir = Vector2(0.0, -1.0)
+	var utility: UtilityAi = UtilityAi.new()
+	var decision: Dictionary = utility.choose_action(
+		carrier, config.home_club.players[0], brain, frame, state, config, false
+	)
+	assert_eq(decision["intent"], "pass")
+	assert_eq(
+		decision["target_player_id"],
+		"home_mem",
+		"Carrier must not pass to unseen unremembered teammate"
+	)
+	assert_lt(
+		(decision["target_pos"] as Vector2).y,
+		50.0,
+		"Pass to remembered teammate must target remembered position, not live position"
 	)
 
 

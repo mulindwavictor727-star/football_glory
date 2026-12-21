@@ -107,6 +107,10 @@ func test_tactics_pitch_locks_goalkeeper_and_clamps_outfield_drags() -> void:
 func test_stay_back_and_get_forward_are_mutually_exclusive() -> void:
 	var screen: SquadTacticsScreen = _make_screen(_unique_root("flags"))
 	var slot: TacticalSlotData = screen._session.home_setup.slots[4]
+	slot.stay_back = false
+	slot.get_forward = false
+	slot.press_more = false
+	slot.roam = false
 
 	screen._on_slot_flag_pressed(slot, "stay_back")
 	assert_true(slot.stay_back)
@@ -217,10 +221,19 @@ func test_dirty_guard_prompts_on_club_switch_and_reset_restores_base() -> void:
 
 	var other_index: int = screen._club_ids.find("harbor_fc")
 	assert_true(other_index >= 0)
+	var original_club_id: String = session.home_club_id
+	var original_index: int = screen._club_ids.find(original_club_id)
+	screen._home_option.select(other_index)
 	screen._on_home_club_selected(other_index)
 	assert_true(screen._confirm_overlay.visible, "dirty switch must ask for confirmation")
-	assert_eq(session.home_club_id, screen._session.home_club_id)
+	assert_eq(session.home_club_id, original_club_id)
 
+	screen._on_keep_editing()
+	assert_false(screen._confirm_overlay.visible)
+	assert_eq(session.home_club_id, original_club_id)
+	assert_eq(screen._home_option.selected, original_index)
+
+	screen._on_home_club_selected(other_index)
 	screen._on_discard_confirmed()
 	assert_eq(session.home_club_id, "harbor_fc")
 	assert_false(session.home_dirty)

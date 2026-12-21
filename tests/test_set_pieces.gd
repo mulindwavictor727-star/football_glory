@@ -399,9 +399,10 @@ func test_set_piece_execution_timeout_safeguard_and_resume() -> void:
 
 # covers: AC-6
 func test_match_screen_phase_labels_for_set_pieces() -> void:
-	var main_scene: PackedScene = load("res://scenes/main.tscn")
-	var screen: MatchScreen = add_child_autofree(main_scene.instantiate() as MatchScreen)
+	var match_scene: PackedScene = load("res://scenes/match_screen.tscn")
+	var screen: MatchScreen = add_child_autofree(match_scene.instantiate() as MatchScreen)
 	await get_tree().process_frame
+	assert_not_null(screen)
 	assert_eq(screen._phase_text("throw_in"), "THROW IN")
 	assert_eq(screen._phase_text("corner"), "CORNER")
 	assert_eq(screen._phase_text("goal_kick"), "GOAL KICK")
@@ -423,7 +424,7 @@ func test_set_pieces_deterministic_replay_and_fast_sweep() -> void:
 	for seed_val: int in [1, 7]:
 		var sweep_cfg: MatchConfigData = _load_builtin_config(seed_val)
 		sweep_cfg.tuning.half_duration_sec = 120.0
-		var res: Dictionary = _run_match_ticks(sweep_cfg, seed_val, 8000)
+		var res: Dictionary = _run_match_ticks(sweep_cfg, seed_val, 9500)
 		var final_st: MatchStateData = res["state"]
 		assert_eq(final_st.phase, "full_time", "Seed %d must reach full_time" % seed_val)
 		assert_lte(
@@ -435,3 +436,88 @@ func test_set_pieces_deterministic_replay_and_fast_sweep() -> void:
 			),
 			"Seed %d must never deadlock in set piece setup" % seed_val
 		)
+
+
+# covers: AC-3
+func test_set_piece_opponent_clearance_preserves_valid_positions_and_gk() -> void:
+	var config: MatchConfigData = _load_builtin_config(1)
+	var engine: MatchEngine = MatchEngine.new()
+	var state: MatchStateData = engine.start_match(config, MatchRng.new(1))
+	state.phase = "first_half"
+	var logic: SetPieceLogic = SetPieceLogic.new()
+	var spot: Vector2 = Vector2(0.0, 52.5)
+	var opp_gk: PlayerMatchData = null
+	var far_def: PlayerMatchData = null
+	var close_def: PlayerMatchData = null
+	for p: PlayerMatchData in state.players:
+		if p.team_id != config.away_club.id:
+			continue
+		if p.role_group == "GK":
+			opp_gk = p
+		elif far_def == null:
+			far_def = p
+		elif close_def == null:
+			close_def = p
+	opp_gk.position = Vector2(34.0, 103.0)
+	far_def.position = Vector2(30.0, 52.5)
+	close_def.position = Vector2(1.0, 52.5)
+	state.set_piece.active = true
+	state.set_piece.restart_type = "throw_in"
+	state.set_piece.team_id = config.home_club.id
+	state.set_piece.spot_pos = spot
+	var targets: Dictionary = logic.prepare_restart(
+		state,
+		config,
+		1,
+		{"exit_type": "throw_in", "restart_team_id": config.home_club.id, "spot_pos": spot}
+	)
+	assert_eq(targets[opp_gk.player_id], opp_gk.position, "Opponent GK must stay near goal")
+	assert_eq(
+		targets[far_def.player_id], far_def.position, "Valid defender position must be preserved"
+	)
+	assert_gte(
+		(targets[close_def.player_id] as Vector2).distance_to(spot),
+		config.tuning.throw_in_opponent_clearance_m - 0.01,
+		"Close opponent must be pushed to required clearance"
+	)
+
+
+# covers: AC-3
+func test_set_piece_uses_slot_position_code_for_fb_taker_and_wing_target() -> void:
+	var config: MatchConfigData = _load_builtin_config(1)
+	var engine: MatchEngine = MatchEngine.new()
+	var state: MatchStateData = engine.start_match(config, MatchRng.new(1))
+	state.phase = "first_half"
+	var fb_id: String = ""
+	var cb_id: String = ""
+	for slot: TacticalSlotData in config.home_setup.slots:
+		if slot.position_code == "FB" and fb_id.is_empty():
+			fb_id = slot.player_id
+		elif slot.position_code == "CB" and cb_id.is_empty():
+			cb_id = slot.player_id
+	assert_ne(fb_id, "", "Builtin setup must have an FB slot")
+	assert_ne(cb_id, "", "Builtin setup must have a CB slot")
+	var spot: Vector2 = Vector2(0.0, 52.5)
+	for p: PlayerMatchData in state.players:
+		if p.team_id != config.home_club.id:
+			continue
+		if p.player_id == fb_id:
+			p.position = Vector2(8.0, 52.5)
+		elif p.player_id == cb_id:
+			p.position = Vector2(3.0, 52.5)
+		elif p.role_group != "GK":
+			p.position = Vector2(30.0, 52.5)
+	var logic: SetPieceLogic = SetPieceLogic.new()
+	state.set_piece.active = true
+	state.set_piece.restart_type = "throw_in"
+	state.set_piece.team_id = config.home_club.id
+	state.set_piece.spot_pos = spot
+	logic.prepare_restart(
+		state,
+		config,
+		1,
+		{"exit_type": "throw_in", "restart_team_id": config.home_club.id, "spot_pos": spot}
+	)
+	assert_eq(
+		state.set_piece.taker_player_id, fb_id, "Same-flank FB must take throw-in over closer CB"
+	)

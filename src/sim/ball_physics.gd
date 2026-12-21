@@ -36,6 +36,8 @@ func step_with_result(
 	if owner != null:
 		ball.position = owner.position
 		ball.velocity = owner.velocity
+		ball.last_touch_player_id = owner.player_id
+		ball.last_touch_team_id = owner.team_id
 		return default_result
 	ball.owner_player_id = ""
 
@@ -179,6 +181,7 @@ func _capture_ball(
 			chosen_distance_squared = distance_squared
 	if chosen_player != null:
 		ball.owner_player_id = chosen_player.player_id
+		ball.last_touch_player_id = chosen_player.player_id
 		ball.last_touch_team_id = chosen_player.team_id
 		ball.velocity = Vector2.ZERO
 

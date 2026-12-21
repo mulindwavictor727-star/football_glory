@@ -39,6 +39,8 @@ func _on_launch_match(session: MatchSessionData, config: MatchConfigData) -> voi
 		add_child(_match_screen)
 	else:
 		_match_screen.configure_session(session, config)
+	_match_screen.set_process(true)
+	_match_screen.set_process_unhandled_input(true)
 	_squad_screen.visible = false
 	_match_screen.visible = true
 
@@ -49,6 +51,8 @@ func _on_return_to_tactics(session: MatchSessionData) -> void:
 	if _squad_screen != null:
 		_squad_screen.configure_session(_session)
 	if _match_screen != null:
+		_match_screen.set_process(false)
+		_match_screen.set_process_unhandled_input(false)
 		_match_screen.visible = false
 	if _squad_screen != null:
 		_squad_screen.visible = true

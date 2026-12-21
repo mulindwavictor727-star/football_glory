@@ -116,7 +116,7 @@ func _select_throw_in_taker(
 	var best_fb_dist: float = INF
 	var half_width: float = config.tuning.pitch_width_m * 0.5
 	for player: PlayerMatchData in outfielders:
-		if player.role_group != "FB":
+		if _position_code_for(player.player_id, player.team_id, config) != "FB":
 			continue
 		var on_same_flank: bool = (
 			(spot_pos.x < half_width and player.position.x < half_width)
@@ -242,17 +242,33 @@ func _opponent_target(
 	var width: float = config.tuning.pitch_width_m
 	var length: float = config.tuning.pitch_length_m
 
-	if restart_type == "throw_in":
-		var clearance: float = config.tuning.throw_in_opponent_clearance_m
-		if spot_pos.x < width * 0.5:
-			return Vector2(minf(spot_pos.x + clearance, width), spot_pos.y)
-		return Vector2(maxf(spot_pos.x - clearance, 0.0), spot_pos.y)
-
-	if restart_type == "corner":
-		var clearance: float = config.tuning.corner_opponent_clearance_m
-		if spot_pos.y < length * 0.5:
-			return Vector2(spot_pos.x, minf(spot_pos.y + clearance, length))
-		return Vector2(spot_pos.x, maxf(spot_pos.y - clearance, 0.0))
+	if restart_type == "throw_in" or restart_type == "corner":
+		var clearance: float = (
+			config.tuning.throw_in_opponent_clearance_m
+			if restart_type == "throw_in"
+			else config.tuning.corner_opponent_clearance_m
+		)
+		if player.role_group == "GK":
+			if player.position.distance_to(spot_pos) >= clearance:
+				return player.position
+			var gk_goal_y: float = MatchSides.defending_goal_y(player.team_id, config, half_number)
+			return Vector2(width * 0.5, 2.0 if gk_goal_y == 0.0 else length - 2.0)
+		var offset: Vector2 = player.position - spot_pos
+		var dist: float = offset.length()
+		if dist >= clearance:
+			return player.position
+		var inward: Vector2 = _inward_clearance_dir(restart_type, spot_pos, width, length)
+		var dir: Vector2 = offset.normalized() if dist > 0.001 else inward
+		var pushed: Vector2 = Vector2(
+			clampf(spot_pos.x + dir.x * clearance, 0.0, width),
+			clampf(spot_pos.y + dir.y * clearance, 0.0, length)
+		)
+		if pushed.distance_to(spot_pos) < clearance - 0.01:
+			pushed = Vector2(
+				clampf(spot_pos.x + inward.x * clearance, 0.0, width),
+				clampf(spot_pos.y + inward.y * clearance, 0.0, length)
+			)
+		return pushed
 
 	if restart_type == "goal_kick":
 		var goal_y: float = MatchSides.defending_goal_y(team_id, config, half_number)
@@ -293,6 +309,7 @@ func _execute_restart(
 	state.ball.position = launch_pos
 	state.ball.velocity = clamped_dir * speed
 	state.ball.kick_cooldown_ticks = config.tuning.kick_cooldown_ticks
+	state.ball.last_touch_player_id = state.set_piece.taker_player_id
 	state.ball.last_touch_team_id = team_id
 
 
@@ -333,7 +350,7 @@ func _restart_target(
 	team_id: String,
 	spot_pos: Vector2
 ) -> Vector2:
-	var target_player: PlayerMatchData = _select_pass_target(state, team_id, spot_pos)
+	var target_player: PlayerMatchData = _select_pass_target(state, config, team_id, spot_pos)
 	if target_player != null:
 		return target_player.position
 	var fallback_outfielders: Array[PlayerMatchData] = []
@@ -372,7 +389,7 @@ func _launch_pos(
 
 
 func _select_pass_target(
-	state: MatchStateData, team_id: String, spot_pos: Vector2
+	state: MatchStateData, config: MatchConfigData, team_id: String, spot_pos: Vector2
 ) -> PlayerMatchData:
 	var candidates: Array[PlayerMatchData] = []
 	for player: PlayerMatchData in state.players:
@@ -393,13 +410,41 @@ func _select_pass_target(
 		if dist < 6.0 or dist > 42.0:
 			continue
 		var score: float = 50.0 - dist
-		if player.role_group == "FB" or player.role_group == "W":
+		var pos_code: String = _position_code_for(player.player_id, team_id, config)
+		if pos_code == "FB" or pos_code == "W":
 			score += 10.0
 		if score > best_score:
 			best_score = score
 			best = player
 
 	return best
+
+
+func _inward_clearance_dir(
+	restart_type: String, spot_pos: Vector2, width: float, length: float
+) -> Vector2:
+	if restart_type == "throw_in":
+		return Vector2(1.0 if spot_pos.x < width * 0.5 else -1.0, 0.0)
+	return (
+		Vector2(
+			1.0 if spot_pos.x < width * 0.5 else -1.0, 1.0 if spot_pos.y < length * 0.5 else -1.0
+		)
+		. normalized()
+	)
+
+
+func _position_code_for(player_id: String, team_id: String, config: MatchConfigData) -> String:
+	if config == null or player_id.is_empty():
+		return ""
+	var setup: TacticalSetupData = (
+		config.home_setup if team_id == config.home_club_id else config.away_setup
+	)
+	if setup == null:
+		return ""
+	for slot: TacticalSlotData in setup.slots:
+		if slot.player_id == player_id:
+			return slot.position_code
+	return ""
 
 
 func _nearest_player(candidates: Array[PlayerMatchData], pos: Vector2) -> String:
