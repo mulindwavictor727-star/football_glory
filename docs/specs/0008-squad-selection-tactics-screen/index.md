@@ -2,6 +2,7 @@
 
 **Date**: 2026-12-15
 **Status**: Accepted
+**Companion docs**: [Rationale](rationale.md) · [Verify](verify.md)
 
 ## Summary
 

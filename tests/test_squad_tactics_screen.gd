@@ -390,12 +390,43 @@ func test_team_sliders_and_slot_role_duty_update_setup_and_dirty_state() -> void
 		assert_eq(int(setup.get(field)), target_value, "slider %s must update" % field)
 	assert_true(screen._session.home_dirty)
 
-	screen._selected_entry = {"kind": "slot", "index": 4}
+	var cm_index: int = -1
+	for i: int in range(setup.slots.size()):
+		if setup.slots[i].position_code == "CM":
+			cm_index = i
+			break
+	assert_true(cm_index >= 0, "default setup must include a CM slot")
+
+	screen._selected_entry = {"kind": "slot", "index": cm_index}
 	screen._refresh_inspector()
-	screen._on_inspector_role_selected("box_to_box")
-	screen._on_inspector_duty_selected("support")
-	assert_eq(setup.slots[4].role_id, "box_to_box")
-	assert_eq(setup.slots[4].duty, "support")
+
+	var slot: TacticalSlotData = setup.slots[cm_index]
+	var allowed_roles: Array = SquadTacticsScreen.ROLE_CATALOG[slot.position_code]
+	var target_role: String = ""
+	for candidate: Variant in allowed_roles:
+		if str(candidate) != slot.role_id:
+			target_role = str(candidate)
+			break
+	assert_false(target_role.is_empty(), "CM slot must offer an alternate role")
+
+	screen._session.home_dirty = false
+	screen._on_inspector_role_selected(target_role)
+	assert_eq(slot.role_id, target_role)
+	assert_true(screen._session.home_dirty)
+
+	var formation: FormationData = screen._registry.get_formation(setup.formation_id)
+	var allowed_duties: Array[String] = screen._allowed_duties_for(formation, cm_index)
+	var target_duty: String = ""
+	for candidate: String in allowed_duties:
+		if candidate != slot.duty:
+			target_duty = candidate
+			break
+	assert_false(target_duty.is_empty(), "CM slot must offer an alternate duty")
+
+	screen._session.home_dirty = false
+	screen._on_inspector_duty_selected(target_duty)
+	assert_eq(slot.duty, target_duty)
+	assert_true(screen._session.home_dirty)
 
 
 # covers: AC-5
@@ -431,18 +462,32 @@ func test_overwrite_custom_setup_persists_changes_and_protects_presets() -> void
 
 # covers: AC-7
 func test_narrow_tab_switching_toggles_panel_visibility() -> void:
-	var screen: SquadTacticsScreen = _make_screen(_unique_root("tabs"))
-	screen._on_narrow_tab_pressed(1)
+	var viewport: SubViewport = SubViewport.new()
+	viewport.size = Vector2i(760, 720)
+	add_child_autofree(viewport)
+
+	var screen: SquadTacticsScreen = SquadTacticsScreen.new()
+	screen.save_root_dir = _unique_root("tabs")
+	viewport.add_child(screen)
+
+	assert_true(screen._tab_bar.visible)
+	assert_true(screen._narrow_host.visible)
+	assert_false(screen._desktop_row.visible)
+	assert_eq(screen._squad_panel.get_parent(), screen._narrow_host)
+	assert_eq(screen._pitch_panel.get_parent(), screen._narrow_host)
+	assert_eq(screen._tactics_panel.get_parent(), screen._narrow_host)
+
+	screen._tab_buttons[1].emit_signal("pressed")
 	assert_false(screen._squad_panel.visible)
 	assert_true(screen._pitch_panel.visible)
 	assert_false(screen._tactics_panel.visible)
 
-	screen._on_narrow_tab_pressed(2)
+	screen._tab_buttons[2].emit_signal("pressed")
 	assert_false(screen._squad_panel.visible)
 	assert_false(screen._pitch_panel.visible)
 	assert_true(screen._tactics_panel.visible)
 
-	screen._on_narrow_tab_pressed(0)
+	screen._tab_buttons[0].emit_signal("pressed")
 	assert_true(screen._squad_panel.visible)
 	assert_false(screen._pitch_panel.visible)
 	assert_false(screen._tactics_panel.visible)
