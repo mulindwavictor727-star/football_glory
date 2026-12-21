@@ -145,6 +145,9 @@ func _kick_aim(
 ) -> Vector2:
 	if kind == "shoot":
 		return brain.target_position
+	var memory_age: float = float(brain.memory_ages_sec.get(brain.pass_target_id, 0.0))
+	if memory_age > 0.0:
+		return brain.target_position
 	var receiver: PlayerMatchData = _find_player(state.players, brain.pass_target_id)
 	if receiver != null:
 		var dist: float = player.position.distance_to(receiver.position)
