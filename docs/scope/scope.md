@@ -15,11 +15,11 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 2 | Coding standards and tooling | Foundation | done |
 | 3 | Data model and tactical schema | Foundation | done |
 | 4 | Design system and UI foundation | Foundation | done |
-| 5 | Headless match engine and 2D pitch | Slice 1 | planned |
-| 6 | Player perception and Utility AI | Slice 1 | planned |
-| 7 | Team tactics and collective coordination | Slice 2 | planned |
-| 8 | Essential set piece restarts | Slice 2 | planned |
-| 9 | Squad selection and tactics screen | Slice 3 | planned |
+| 5 | Headless match engine and 2D pitch | Slice 1 | done |
+| 6 | Player perception and Utility AI | Slice 1 | done |
+| 7 | Team tactics and collective coordination | Slice 2 | done |
+| 8 | Essential set piece restarts | Slice 2 | done |
+| 9 | Squad selection and tactics screen | Slice 3 | in-progress |
 | 10 | Tactical changes and match stats | Slice 3 | planned |
 | 11 | AI debug overlay and diagnostic logs | Slice 4 | planned |
 | 12 | Match audio and highlight replays | Slice 4 | planned |
@@ -76,34 +76,86 @@ spec [0003](../specs/0003-design-system-and-ui-foundation/index.md)
 
 ## Slice 1: Core autonomous match thread
 
-### 5. Headless match engine and 2D pitch · needs a decision
+### 5. Headless match engine and 2D pitch · done
 Build the thinnest working end to end thread: a deterministic, fixed timestep 11v11 simulation (ball physics, possession, goalkeepers, goals, kickoff, match clock, half time, full time, and speed controls) decoupled from a live 2D pitch view and scoreboard.
 **Done when:** two sample teams run a complete 11v11 match headless and rendered from kickoff through full time with deterministic seeded replayability, working speed controls, and accurate clock and score display.
-- [ ] Design it (spec): `/architect headless match engine and 2D pitch`
+spec [0004](../specs/0004-headless-match-engine-and-2d-pitch/index.md)
+- [x] Design it (spec): `/architect headless match engine and 2D pitch`
+- [x] Build it: `/develop headless match engine and 2D pitch`
+  - [x] Extend `BallSnapshotData` and `PlayerMatchData` snapshots for decoupled rendering (`AC-5`)
+  - [x] Implement `MatchFlow`, `BallPhysics`, `GoalkeeperLogic`, `PlayerSteer`, and `MatchRunner` orchestration (`AC-1`, `AC-2`, `AC-3`, `AC-4`)
+  - [x] Build procedural vertical `PitchView`, `BallView`, and 22 pooled `PlayerTokenView` nodes (`AC-6`)
+  - [x] Build full viewport `MatchScreen` HUD, speed controls, half/full time overlays, and `tests/test_match_engine.gd` (`AC-7`, `AC-8`)
+- [x] Verify it: `/check verify headless match engine and 2D pitch`
+- [x] Test it: `/test headless match engine and 2D pitch`
+- [x] Review it (fresh model): `/check review headless match engine and 2D pitch`
+- [x] Document it: `/document headless match engine and 2D pitch`
 
-### 6. Player perception and Utility AI · needs a decision
+### 6. Player perception and Utility AI · done
 Give every footballer limited environmental perception, Utility AI action scoring, and an execution state machine (moving, passing, shooting, dribbling, tackling, recovering shape) shaped by individual attributes and personality.
 **Done when:** 22 autonomous players make readable decisions without scripted plays, attributes measurably change execution quality and choices, and seeded headless runs show balanced match flow.
-- [ ] Design it (spec): `/architect player perception and utility AI`
+spec [0005](../specs/0005-player-perception-and-utility-ai/index.md) · code in `src/sim/`, `src/data/`, `data/tuning/match_tuning.json`, `tests/test_player_ai.gd`
+- [x] Design it (spec): `/architect player perception and utility AI`
+- [x] Build it: `/develop player perception and utility AI`
+  - [x] Extend `MatchTuningData`, `data/tuning/match_tuning.json`, and `PlayerMatchData` snapshot fields (`AC-6`)
+  - [x] Implement `PlayerBrainState`, `PerceptionFrame`, and `PlayerPerception` vision cone and memory decay (`AC-1`)
+  - [x] Implement `UtilityAi` and `PlayerFsm` with primary presser cap, hysteresis, and `MatchEngine` wiring (`AC-2`, `AC-3`, `AC-4`)
+  - [x] Implement `DuelResolver`, stamina drain and recovery, and goalkeeper saves and distribution (`AC-4`, `AC-5`)
+  - [x] Tune `match_tuning.json` for balanced seeded matches and add `tests/test_player_ai.gd` (`AC-7`, `AC-8`)
+- [x] Verify it: `/check verify player perception and utility AI`
+- [x] Test it: `/test player perception and utility AI`
+- [x] Review it (fresh model): `/check review player perception and utility AI`
+- [x] Document it: `/document player perception and utility AI`
 
 ## Slice 2: Tactics, coordination, and restarts
 
-### 7. Team tactics and collective coordination · needs a decision
+### 7. Team tactics and collective coordination · done
 Connect formation anchors, tactical levers (mentality, passing style, width, pressing intensity, defensive line, compactness, and player instructions) to collective behaviors like pressing triggers, cover, support runs, and overlaps.
 **Done when:** switching tactical setups produces visible shifts on the pitch and measurable differences in possession, shape, and shots across seeded headless matches.
-- [ ] Design it (spec): `/architect team tactics and collective coordination`
+spec [0006](../specs/0006-team-tactics-and-collective-coordination/index.md) · code in `src/sim/`, `src/data/`, `data/tactics/`, `data/tuning/match_tuning.json`, `tests/test_team_tactics.gd`
+- [x] Design it (spec): `/architect team tactics and collective coordination`
+- [x] Build it: `/develop team tactics and collective coordination`
+  - [x] Extend `MatchTuningData`, `DataRegistry` validation, and `match_tuning.json` with tactical coordination fields (`AC-5`)
+  - [x] Implement `TeamTacticsContext` and `TeamTactics` dynamic anchor shifting and wire into `MatchEngine` and `UtilityAi` (`AC-1`, `AC-3`, `AC-4`)
+  - [x] Implement pressing triggers, lane cover, stamina press dampening, overlaps, third man runs, and `tactical_awareness` scaling (`AC-2`, `AC-3`, `AC-4`)
+  - [x] Tune `data/tactics/*.json` presets, add `tests/test_team_tactics.gd`, and verify lint, format, boot, and GUT sweeps (`AC-5`, `AC-6`, `AC-7`)
+- [x] Verify it: `/check verify team tactics and collective coordination`
+- [x] Test it: `/test team tactics and collective coordination`
+- [x] Review it (fresh model): `/check review team tactics and collective coordination`
+- [x] Document it: `/document team tactics and collective coordination`
 
-### 8. Essential set piece restarts · needs a decision
+### 8. Essential set piece restarts · done
 Add ball out of play detection and smooth autonomous restarts for throw ins, corners, and goal kicks so matches flow naturally from touchline and goal line exits.
 **Done when:** out of bounds events trigger the right restart type, players take realistic set piece positions, and play resumes reliably without deadlocks.
-- [ ] Design it (spec): `/architect essential set piece restarts`
+spec [0007](../specs/0007-essential-set-piece-restarts.md) · code in `src/sim/set_piece_logic.gd`, `src/data/set_piece_state_data.gd`, `src/data/match_state_data.gd`, `src/data/match_tuning_data.gd`, `src/sim/ball_physics.gd`, `src/sim/match_flow.gd`, `src/sim/match_engine.gd`, `src/sim/player_steer.gd`, `src/sim/team_tactics.gd`, `src/sim/player_perception.gd`, `src/sim/utility_ai.gd`, `src/ui/match_screen.gd`, `data/tuning/match_tuning.json`
+- [x] Design it (spec): `/architect essential set piece restarts`
+- [x] Build it: `/develop essential set piece restarts`
+  - [x] Add `SetPieceStateData`, `MatchStateData.half_number`, and `MatchTuningData` set piece fields (`AC-2`, `AC-5`, `AC-6`)
+  - [x] Replace `BallPhysics` boundary bounce with exit classification and `MatchFlow` set piece transitions (`AC-1`, `AC-2`, `AC-4`)
+  - [x] Implement `SetPieceLogic` shapes, taker selection, target execution, and timeout safeguard in `MatchEngine` (`AC-3`, `AC-4`, `AC-6`)
+  - [x] Update `MatchScreen` phase labels, verify lint, format, and boot (`AC-6`) · tests deferred to `/test`
+- [x] Verify it: `/check verify essential set piece restarts`
+- [x] Test it: `/test essential set piece restarts`
+- [x] Review it (fresh model): `/check review essential set piece restarts`
+- [x] Document it: `/document essential set piece restarts`
 
 ## Slice 3: Manager match day loop
 
-### 9. Squad selection and tactics screen · needs a decision
+### 9. Squad selection and tactics screen · in-progress
 Provide the pre match management screen to pick a built in club, assign the starting XI and substitutes, configure formations, roles, and tactical sliders, and save or load custom setups locally before kickoff.
 **Done when:** you can choose a club, modify starters, formation, and tactics, save and reload that setup locally, and launch a match using those exact choices.
-- [ ] Design it (spec): `/architect squad selection and tactics screen`
+spec [0008](../specs/0008-squad-selection-tactics-screen.md)
+- [x] Design it (spec): `/architect squad selection and tactics screen`
+- [ ] Build it: `/develop squad selection and tactics screen`
+  - [ ] `DataRegistry` helpers, mirror match `_away` ID disambiguation, `MatchSessionData`, and `Main` coordinator (`AC-1`, `AC-2`, `AC-7`)
+  - [ ] Squad, bench, and reserves swaps, formation preset switcher, and vertical `TacticsPitchControl` (`AC-3`, `AC-7`)
+  - [ ] `UiTheme` widget styles, six tactical `ActionButton` step pills, and per slot inspector with conflict guard (`AC-4`)
+  - [ ] `SaveRepository` custom setup save/load/delete, dirty confirmation, Reset to Preset, and narrow `< 900px` tabs (`AC-5`, `AC-6`, `AC-7`)
+  - [ ] Update `tests/test_scaffold.gd`, add `tests/test_squad_tactics_screen.gd`, and verify lint, format, boot, and GUT (`AC-8`)
+- [ ] Verify it: `/check verify squad selection and tactics screen`
+- [ ] Test it: `/test squad selection and tactics screen`
+- [ ] Review it (fresh model): `/check review squad selection and tactics screen`
+- [ ] Document it: `/document squad selection and tactics screen`
 
 ### 10. Tactical changes and match stats · needs a decision
 Support tactical adjustments and substitutions during a match and at half time, alongside live and full time match statistics and player performance ratings.

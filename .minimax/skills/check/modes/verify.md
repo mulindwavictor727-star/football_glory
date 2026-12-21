@@ -98,6 +98,8 @@ Launch the app (prefer a background process so you can interact with it). Use a 
 
 Watch server/console logs for errors or warnings even when the UI "looks" fine.
 
+**Fast Godot verification:** when verifying a Godot feature, prefer `verify.md` commands scoped to `-gselect=<test_file>.gd` (plus lint, format, and `--quit-after 3`) instead of re running the full GUT suite if `/develop` already passed it. For live pitch or UI checks, run at `4x` speed or use a seed that triggers the behavior early rather than waiting through a full 10 minute match.
+
 **Keep an evidence ledger as you go.** For every behavior you exercise, write down, at the moment you observe it, the artifact that proves you exercised it:
 
 | Behavior kind | The evidence to record |

@@ -260,6 +260,38 @@ func test_shared_components_expose_responsive_state_and_limits() -> void:
 	assert_not_null(panel.get_theme_stylebox("panel"))
 
 
+# covers: AC-2, AC-4
+func test_default_theme_contrast_and_action_button_palette_updates() -> void:
+	var default_theme: Theme = UiTheme.build_theme("res://nonexistent_fonts")
+	assert_eq(default_theme.get_color("font_color", "Button"), ContrastGuard.DARK_TEXT)
+	assert_true(ContrastGuard.contrast_ratio(ContrastGuard.DARK_TEXT, UiTokens.ACCENT_GOLD) >= 4.5)
+
+	var button: ActionButton = add_child_autofree(ActionButton.new())
+	var palette: ClubThemePalette = ClubThemePalette.new().with_values(
+		"test-club",
+		Color("#b84148"),
+		Color("#eee8dd"),
+		Color("#b84148"),
+		Color("#b84148", 0.18),
+		false
+	)
+	button.apply_palette(palette)
+	var normal: StyleBoxFlat = button.get_theme_stylebox("normal") as StyleBoxFlat
+	assert_not_null(normal)
+	assert_eq(normal.bg_color, palette.accent)
+
+	var shell: ResponsiveShell = add_child_autofree(ResponsiveShell.new())
+	var nav_items: Array[Dictionary] = [{"id": "theme", "label": "Theme"}]
+	shell.set_nav_items(nav_items)
+	shell.set_active_route("theme")
+	shell.set_theme_palette(palette)
+	var nav_list: Node = shell.get("_navigation_list")
+	assert_not_null(nav_list)
+	var nav_btn: ActionButton = nav_list.get_child(nav_list.get_child_count() - 1) as ActionButton
+	var nav_normal: StyleBoxFlat = nav_btn.get_theme_stylebox("normal") as StyleBoxFlat
+	assert_eq(nav_normal.bg_color, palette.accent)
+
+
 # covers: AC-3
 func test_default_club_palette_has_readable_accent_text() -> void:
 	var palette: ClubThemePalette = ClubThemePalette.new()

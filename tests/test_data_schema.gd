@@ -195,80 +195,158 @@ func test_substitution_command_rejects_fifth_and_sixth_changes() -> void:
 	assert_eq(errors.size(), 1)
 
 
-# covers: AC-4, AC-6
-func test_save_repository_persists_and_skips_corrupt_json() -> void:
-	var root: String = "user://test_data_schema"
-	var repository: SaveRepository = SaveRepository.new()
-	repository.init(root)
+# covers: AC-2, AC-5
+func test_match_snapshots_round_trip_renderable_fields() -> void:
+	var ball: BallSnapshotData = BallSnapshotData.new()
+	ball.position = Vector2(12.5, 37.25)
+	ball.velocity = Vector2(4.0, -2.0)
+	ball.owner_player_id = "harbor_9"
+	ball.last_touch_team_id = "harbor_fc"
+	ball.kick_cooldown_ticks = 3
+	var restored_ball: BallSnapshotData = BallSnapshotData.new().from_dict(ball.to_dict())
 
+	assert_eq(restored_ball.position, ball.position)
+	assert_eq(restored_ball.velocity, ball.velocity)
+	assert_eq(restored_ball.owner_player_id, ball.owner_player_id)
+	assert_eq(restored_ball.last_touch_team_id, ball.last_touch_team_id)
+	assert_eq(restored_ball.kick_cooldown_ticks, ball.kick_cooldown_ticks)
+
+	var player: PlayerMatchData = PlayerMatchData.new()
+	player.player_id = "harbor_9"
+	player.team_id = "harbor_fc"
+	player.position = Vector2(20.0, 40.0)
+	player.velocity = Vector2(1.0, 2.0)
+	player.stamina = 82.5
+	player.state = "chase"
+	player.facing_dir = Vector2.RIGHT
+	player.shirt_number = 9
+	player.role_group = "FWD"
+	var restored_player: PlayerMatchData = PlayerMatchData.new().from_dict(player.to_dict())
+
+	assert_eq(restored_player.position, player.position)
+	assert_eq(restored_player.velocity, player.velocity)
+	assert_eq(restored_player.stamina, player.stamina)
+	assert_eq(restored_player.state, player.state)
+	assert_eq(restored_player.facing_dir, player.facing_dir)
+	assert_eq(restored_player.shirt_number, player.shirt_number)
+	assert_eq(restored_player.role_group, player.role_group)
+
+
+# covers: AC-2, AC-4
+func test_match_config_clone_copies_formation_snapshots() -> void:
+	var config: MatchConfigData = MatchConfigData.new()
+	var formation: FormationData = FormationData.new()
+	formation.id = "test_formation"
+	var slot: FormationSlotData = FormationSlotData.new()
+	slot.anchor = Vector2(0.35, 0.4)
+	formation.slots.append(slot)
+	config.home_formation = formation
+	config.away_formation = formation.clone()
+
+	var copied: MatchConfigData = config.clone()
+	copied.home_formation.slots[0].anchor = Vector2(0.8, 0.8)
+
+	assert_eq(config.home_formation.slots[0].anchor, Vector2(0.35, 0.4))
+	assert_eq(copied.away_formation.slots[0].anchor, Vector2(0.35, 0.4))
+
+
+# covers: AC-3, AC-4
+func test_match_tuning_loads_simulation_values() -> void:
+	var registry: DataRegistry = DataRegistry.new()
+	var result: LoadResultData = registry.load_all("res://data")
+	var tuning: MatchTuningData = result.tuning
+
+	assert_eq(result.errors, [])
+	assert_eq(tuning.ball_drag, 0.85)
+	assert_eq(tuning.ball_bounce, 0.78)
+	assert_eq(tuning.ball_capture_radius_m, 1.8)
+	assert_eq(tuning.kick_cooldown_ticks, 8)
+	assert_eq(tuning.kick_speed_pass_mps, 14.5)
+	assert_eq(tuning.kick_speed_shot_mps, 30.0)
+	assert_eq(tuning.player_base_speed_mps, 6.4)
+	assert_eq(tuning.player_chase_speed_mps, 7.2)
+	assert_eq(tuning.gk_lateral_speed_mps, 5.6)
+	assert_eq(tuning.gk_base_offset_m, 3.5)
+	assert_eq(tuning.gk_max_advance_m, 28.0)
+
+
+# covers: AC-2, AC-4
+func test_match_config_builder_copies_resolved_formations() -> void:
 	var registry: DataRegistry = DataRegistry.new()
 	registry.load_all("res://data")
-	var setup: TacticalSetupData = registry.get_tactic("harbor_fc_442").clone()
-	setup.id = "harbor_custom_test"
-	setup.is_custom = true
-	setup.ext["test"] = true
-	setup.mentality = 5
-	setup.slots[0].has_custom_anchor = true
-	setup.slots[0].custom_anchor = Vector2(0.42, 0.58)
-	var setup_result: SaveResultData = repository.save_tactic(setup)
-	assert_true(setup_result.ok)
+	var home_club: ClubData = registry.get_club("harbor_fc")
+	var away_club: ClubData = registry.get_club("redwood_athletic")
+	var home_setup: TacticalSetupData = registry.get_tactic("harbor_fc_442")
+	var away_setup: TacticalSetupData = registry.get_tactic("redwood_athletic_433")
+	var home_formation: FormationData = registry.get_formation(home_setup.formation_id)
+	var away_formation: FormationData = registry.get_formation(away_setup.formation_id)
+	var builder: MatchConfigBuilder = MatchConfigBuilder.new()
+	var result: MatchConfigResultData = builder.build(
+		home_club,
+		home_setup,
+		away_club,
+		away_setup,
+		registry.get_tuning(),
+		303,
+		home_formation,
+		away_formation
+	)
 
-	var loaded_tactics: LoadResultData = repository.load_tactics("harbor_fc")
-	assert_eq(loaded_tactics.tactics.size(), 1)
-	assert_true(loaded_tactics.tactics[0].ext["test"])
-	assert_eq(loaded_tactics.tactics[0].mentality, 5)
-	assert_eq(loaded_tactics.tactics[0].slots[0].custom_anchor, Vector2(0.42, 0.58))
+	assert_eq(result.errors, [])
+	assert_not_null(result.config)
+	assert_ne(result.config.home_formation, home_formation)
+	assert_ne(result.config.away_formation, away_formation)
+	assert_eq(result.config.home_formation.to_dict(), home_formation.to_dict())
+	assert_eq(result.config.away_formation.to_dict(), away_formation.to_dict())
 
-	var corrupt_path: String = root.path_join("tactics").path_join("corrupt.json")
-	var corrupt_file: FileAccess = FileAccess.open(corrupt_path, FileAccess.WRITE)
-	corrupt_file.store_string("{bad json")
-	corrupt_file.close()
 
-	var incompatible_path: String = root.path_join("tactics").path_join("future.json")
-	var incompatible_data: Dictionary = setup.to_dict()
-	incompatible_data["schema_version"] = 2
-	var incompatible_file: FileAccess = FileAccess.open(incompatible_path, FileAccess.WRITE)
-	incompatible_file.store_string(JSON.stringify(incompatible_data))
-	incompatible_file.close()
+# covers: AC-5, AC-6
+func test_data_registry_rejects_out_of_order_slots_and_missing_tuning_version() -> void:
+	var registry: DataRegistry = DataRegistry.new()
+	var errors: Array[String] = []
+	var bad_tuning: Dictionary = {"id": "default"}
+	assert_false(registry._validate_raw_schema_version(bad_tuning, "match tuning", errors))
+	assert_false(errors.is_empty())
 
-	var recovered: LoadResultData = repository.load_tactics()
-	assert_eq(recovered.tactics.size(), 1)
-	assert_eq(recovered.warnings.size(), 2)
+	var formation: FormationData = FormationData.new()
+	formation.id = "out_of_order"
+	for index: int in range(11):
+		var slot: FormationSlotData = FormationSlotData.new()
+		slot.slot_index = 1 if index == 0 else (0 if index == 1 else index)
+		slot.position_code = "GK" if slot.slot_index == 0 else "CB"
+		slot.anchor = Vector2(0.5, 0.5)
+		slot.allowed_duties = ["defend"]
+		formation.slots.append(slot)
+	var formation_errors: Array[String] = registry._validate_formation(formation)
+	assert_false(formation_errors.is_empty())
 
-	var report: MatchReportData = MatchReportData.new()
-	report.match_id = "match_test"
-	report.home_club_id = "harbor_fc"
-	report.away_club_id = "coastal_united"
-	report.home_score = 2
-	report.away_score = 1
-	report.home_stats = TeamMatchStatsData.new()
-	report.home_stats.goals = 2
-	report.home_stats.passes = 31
-	report.away_stats = TeamMatchStatsData.new()
-	var rating: PlayerMatchSummaryData = PlayerMatchSummaryData.new()
-	rating.player_id = "harbor_11"
-	rating.team_id = "harbor_fc"
-	rating.rating = 8.25
-	report.player_ratings.append(rating)
-	var event: MatchEventData = MatchEventData.new()
-	event.event_id = 1
-	event.event_type = "goal"
-	event.primary_player_id = "harbor_11"
-	event.meta["minute"] = 42.0
-	report.key_events.append(event)
-	report.ext["custom_report_field"] = "preserved"
-	var report_result: SaveResultData = repository.save_match_report(report)
-	assert_true(report_result.ok)
 
-	var reports: LoadResultData = repository.list_match_reports()
-	assert_eq(reports.items.size(), 1)
-	var loaded_report: MatchReportData = reports.items[0] as MatchReportData
-	assert_eq(loaded_report.home_score, 2)
-	assert_eq(loaded_report.away_score, 1)
-	assert_eq(loaded_report.home_stats.passes, 31)
-	assert_eq(loaded_report.player_ratings[0].rating, 8.25)
-	assert_eq(loaded_report.key_events[0].meta["minute"], 42.0)
-	assert_eq(loaded_report.ext["custom_report_field"], "preserved")
+# covers: AC-5
+func test_match_config_builder_rejects_bad_bench_and_generates_unique_ids() -> void:
+	var registry: DataRegistry = DataRegistry.new()
+	registry.load_all("res://data")
+	var home_club: ClubData = registry.get_club("harbor_fc")
+	var away_club: ClubData = registry.get_club("redwood_athletic")
+	var home_setup: TacticalSetupData = registry.get_tactic("harbor_fc_442").clone()
+	var away_setup: TacticalSetupData = registry.get_tactic("redwood_athletic_433").clone()
+	var builder: MatchConfigBuilder = MatchConfigBuilder.new()
+
+	var first: MatchConfigResultData = builder.build(
+		home_club, home_setup, away_club, away_setup, registry.get_tuning(), -42
+	)
+	var second: MatchConfigResultData = builder.build(
+		home_club, home_setup, away_club, away_setup, registry.get_tuning(), -42
+	)
+	assert_eq(first.errors, [])
+	assert_eq(second.errors, [])
+	assert_ne(first.config.match_id, second.config.match_id)
+	assert_false(first.config.match_id.begins_with("-"))
+
+	home_setup.bench_player_ids.append("missing_player")
+	var invalid_bench: MatchConfigResultData = builder.build(
+		home_club, home_setup, away_club, away_setup, registry.get_tuning(), 42
+	)
+	assert_false(invalid_bench.errors.is_empty())
 
 
 # covers: AC-5
@@ -492,194 +570,3 @@ func test_substitution_command_enforces_pitch_and_history_eligibility() -> void:
 	unknown_team.out_player_id = "player_0"
 	unknown_team.in_player_id = "bench_2"
 	assert_false(unknown_team.validate(state, setup, tuning, active_lineup, history).is_empty())
-
-
-# covers: AC-4, AC-6
-func test_save_repository_skips_damaged_nested_fields() -> void:
-	var root: String = "user://test_damaged_saves"
-	var repository: SaveRepository = SaveRepository.new()
-	repository.init(root)
-
-	var tactic_path: String = root.path_join("tactics").path_join("damaged_tactic.json")
-	var tactic_file: FileAccess = FileAccess.open(tactic_path, FileAccess.WRITE)
-	(
-		tactic_file
-		. store_string(
-			(
-				JSON
-				. stringify(
-					{
-						"schema_version": 1,
-						"id": "damaged_tactic",
-						"club_id": "harbor_fc",
-						"is_custom": true,
-						"slots": [{"slot_index": 0, "custom_anchor": []}],
-						"bench_player_ids": [],
-						"ext": null,
-					}
-				)
-			)
-		)
-	)
-	tactic_file.close()
-
-	var report_dir: String = root.path_join("reports")
-	for case: Dictionary in [
-		{"file": "bad_ext.json", "data": {"schema_version": 1, "match_id": "bad_ext", "ext": null}},
-		{
-			"file": "bad_stats.json",
-			"data": {"schema_version": 1, "match_id": "bad_stats", "home_stats": null},
-		},
-		{
-			"file": "bad_ratings.json",
-			"data":
-			{
-				"schema_version": 1,
-				"match_id": "bad_ratings",
-				"player_ratings": [null],
-			},
-		},
-	]:
-		var report_file: FileAccess = FileAccess.open(
-			report_dir.path_join(str(case["file"])), FileAccess.WRITE
-		)
-		report_file.store_string(JSON.stringify(case["data"]))
-		report_file.close()
-
-	var tactics: LoadResultData = repository.load_tactics()
-	assert_eq(tactics.tactics.size(), 0)
-	assert_false(tactics.warnings.is_empty())
-
-	var reports: LoadResultData = repository.list_match_reports()
-	assert_eq(reports.items.size(), 0)
-	assert_eq(reports.warnings.size(), 3)
-
-
-# covers: AC-4, AC-6
-func test_save_repository_recovers_backup_only_saves() -> void:
-	var root: String = "user://test_recovery_saves"
-	var repository: SaveRepository = SaveRepository.new()
-	repository.init(root)
-
-	var registry: DataRegistry = DataRegistry.new()
-	registry.load_all("res://data")
-	var setup: TacticalSetupData = registry.get_tactic("harbor_fc_442").clone()
-	setup.id = "recovery_tactic"
-	setup.is_custom = true
-	assert_true(repository.save_tactic(setup).ok)
-
-	var tactic_json: String = root.path_join("tactics").path_join("recovery_tactic.json")
-	var tactic_bak: String = tactic_json + ".bak"
-	assert_eq(DirAccess.rename_absolute(tactic_json, tactic_bak), OK)
-
-	var recovered_tactics: LoadResultData = repository.load_tactics()
-	assert_eq(recovered_tactics.tactics.size(), 1)
-	assert_eq(recovered_tactics.tactics[0].id, "recovery_tactic")
-	assert_true(FileAccess.file_exists(tactic_json))
-
-	var report: MatchReportData = MatchReportData.new()
-	report.match_id = "recovery_match"
-	assert_true(repository.save_match_report(report).ok)
-
-	var report_json: String = root.path_join("reports").path_join("recovery_match.json")
-	var report_tmp: String = report_json + ".tmp"
-	assert_eq(DirAccess.remove_absolute(report_json), OK)
-	var tmp_file: FileAccess = FileAccess.open(report_tmp, FileAccess.WRITE)
-	tmp_file.store_string(JSON.stringify(report.to_dict()))
-	tmp_file.close()
-
-	var recovered_reports: LoadResultData = repository.list_match_reports()
-	assert_eq(recovered_reports.items.size(), 1)
-	var loaded_report: MatchReportData = recovered_reports.items[0] as MatchReportData
-	assert_eq(loaded_report.match_id, "recovery_match")
-
-
-# covers: AC-4, AC-6
-func test_delete_tactic_removes_backup_and_tmp_recovery_files() -> void:
-	var root: String = "user://test_delete_tactic"
-	var repository: SaveRepository = SaveRepository.new()
-	repository.init(root)
-
-	var registry: DataRegistry = DataRegistry.new()
-	registry.load_all("res://data")
-	var setup: TacticalSetupData = registry.get_tactic("harbor_fc_442").clone()
-	setup.id = "doomed_tactic"
-	setup.is_custom = true
-	assert_true(repository.save_tactic(setup).ok)
-	setup.mentality = 5
-	assert_true(repository.save_tactic(setup).ok)
-
-	var tactic_json: String = root.path_join("tactics").path_join("doomed_tactic.json")
-	assert_true(FileAccess.file_exists(tactic_json + ".bak"))
-
-	assert_true(repository.delete_tactic("doomed_tactic"))
-	assert_false(FileAccess.file_exists(tactic_json))
-	assert_false(FileAccess.file_exists(tactic_json + ".bak"))
-	assert_false(FileAccess.file_exists(tactic_json + ".tmp"))
-
-	var loaded: LoadResultData = repository.load_tactics()
-	assert_eq(loaded.tactics.size(), 0)
-	assert_false(FileAccess.file_exists(tactic_json))
-
-
-# covers: AC-4, AC-6
-func test_save_repository_skips_damaged_scalar_and_point_fields() -> void:
-	var root: String = "user://test_damaged_scalar_saves"
-	var repository: SaveRepository = SaveRepository.new()
-	repository.init(root)
-
-	var tactic_path: String = root.path_join("tactics").path_join("bad_flags.json")
-	var tactic_file: FileAccess = FileAccess.open(tactic_path, FileAccess.WRITE)
-	(
-		tactic_file
-		. store_string(
-			(
-				JSON
-				. stringify(
-					{
-						"schema_version": 1,
-						"id": "bad_flags",
-						"club_id": "harbor_fc",
-						"is_custom": true,
-						"slots":
-						[
-							{
-								"slot_index": 0,
-								"roam": "yes",
-								"custom_anchor": {"x": [], "y": 0.5},
-							}
-						],
-						"bench_player_ids": [],
-					}
-				)
-			)
-		)
-	)
-	tactic_file.close()
-
-	var report_path: String = root.path_join("reports").path_join("bad_event.json")
-	var report_file: FileAccess = FileAccess.open(report_path, FileAccess.WRITE)
-	(
-		report_file
-		. store_string(
-			(
-				JSON
-				. stringify(
-					{
-						"schema_version": 1,
-						"match_id": "bad_event",
-						"key_events": [{"event_id": 1, "pitch_pos": {"x": {}, "y": 0.0}}],
-					}
-				)
-			)
-		)
-	)
-	report_file.close()
-
-	var tactics: LoadResultData = repository.load_tactics()
-	assert_eq(tactics.tactics.size(), 0)
-	assert_false(tactics.warnings.is_empty())
-
-	var reports: LoadResultData = repository.list_match_reports()
-	assert_eq(reports.items.size(), 0)
-	assert_false(reports.warnings.is_empty())

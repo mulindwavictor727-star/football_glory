@@ -9,6 +9,14 @@ Contains the GUT (Godot Unit Test) suite that verifies determinism, fixed timest
 | File | Owns |
 |---|---|
 | `tests/test_scaffold.gd` | Smoke tests for `MatchRng` determinism, `MatchRunner` stepping, sim isolation, and main scene status |
+| `tests/test_data_schema.gd` | GUT coverage for domain models, `DataRegistry` validation, `MatchConfigBuilder`, commands, and `SaveRepository` |
+| `tests/test_ui_foundation.gd` | GUT coverage for `UiTokens`, `ContrastGuard`, `UiTheme`, `ResponsiveShell`, `PlayerTokenView`, and `DesignGallery` |
+| `tests/test_match_engine.gd` | GUT coverage for `MatchFlow`, `BallPhysics`, `PlayerSteer`, `GoalkeeperLogic`, full match, and `PitchView` |
+| `tests/test_player_ai.gd` | GUT coverage for perception, Utility AI, duels, saves, stamina, determinism, and seeded match balance |
+| `tests/test_player_ai_execution.gd` | GUT coverage for AI state execution and integration with the match engine |
+| `tests/test_ai_regressions.gd` | Regression tests for AI edge cases and match balance |
+| `tests/test_team_tactics.gd` | GUT coverage for dynamic anchors, pressing triggers, overlaps, awareness scaling, and tactical separation |
+| `tests/test_set_pieces.gd` | GUT coverage for out of play classification, set piece shapes, timeout recovery, and multi seed sweeps |
 | `.gutconfig.json` | GUT runner config (`res://tests/`, `test_` prefix, `.gd` suffix, auto exit) |
 | `test-preferences.json` | Test framework settings read by workflow skills |
 
@@ -28,8 +36,7 @@ $godot = "C:\Users\Admin\OneDrive\Desktop\godot\godot new version\Godot_v4.7.2-s
 
 ## Gotchas
 
-- GUT 9.6.1 prints a compatibility notice on Godot 4.7.2 (suggesting GUT 9.7.1), though all 10 current tests pass cleanly.
-- `test_sim_scripts_have_no_presentation_dependencies` currently checks a hardcoded list of sim script paths; switch it to scan `res://src/sim/` before adding new simulation modules.
+- `test_sim_scripts_have_no_presentation_dependencies` scans `res://src/sim/` and `res://src/data/` recursively for forbidden presentation and addon references.
 
 ## Related specs
 

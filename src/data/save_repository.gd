@@ -106,7 +106,7 @@ func _validate_custom_setup(setup: TacticalSetupData) -> Array[String]:
 func load_tactics(club_id: String = "") -> LoadResultData:
 	var result: LoadResultData = LoadResultData.new()
 	var directory_path: String = root_dir.path_join("tactics")
-	_recover_interrupted_saves(directory_path)
+	_recover_interrupted_saves(directory_path, result.warnings)
 	var directory: DirAccess = DirAccess.open(directory_path)
 	if directory == null:
 		return result
@@ -161,7 +161,7 @@ func save_match_report(report: MatchReportData) -> SaveResultData:
 func list_match_reports() -> LoadResultData:
 	var result: LoadResultData = LoadResultData.new()
 	var directory_path: String = root_dir.path_join("reports")
-	_recover_interrupted_saves(directory_path)
+	_recover_interrupted_saves(directory_path, result.warnings)
 	var directory: DirAccess = DirAccess.open(directory_path)
 	if directory == null:
 		return result
@@ -196,6 +196,7 @@ func _load_tactic(path: String, warnings: Array[String]) -> Variant:
 					data.has("schema_version")
 					and (data["schema_version"] is int or data["schema_version"] is float)
 					and int(data["schema_version"]) == 1
+					and float(data["schema_version"]) == 1.0
 				)
 				if not valid_schema:
 					warnings.append("skipped incompatible tactic file: " + path)
@@ -230,6 +231,7 @@ func _load_report(path: String, warnings: Array[String]) -> Variant:
 					data.has("schema_version")
 					and (data["schema_version"] is int or data["schema_version"] is float)
 					and int(data["schema_version"]) == 1
+					and float(data["schema_version"]) == 1.0
 				)
 				if not valid_schema:
 					warnings.append("skipped incompatible report file: " + path)
@@ -336,7 +338,7 @@ func _validate_match_event_dict(event: Dictionary) -> bool:
 	return true
 
 
-func _recover_interrupted_saves(directory_path: String) -> void:
+func _recover_interrupted_saves(directory_path: String, warnings: Array[String] = []) -> void:
 	var directory: DirAccess = DirAccess.open(directory_path)
 	if directory == null:
 		return
@@ -352,16 +354,19 @@ func _recover_interrupted_saves(directory_path: String) -> void:
 	for suffix: String in [".json.tmp", ".json.bak"]:
 		for partial_name: String in pending:
 			if partial_name.ends_with(suffix):
-				_restore_pending_save(directory_path, partial_name)
+				_restore_pending_save(directory_path, partial_name, warnings)
 
 
-func _restore_pending_save(directory_path: String, partial_name: String) -> void:
+func _restore_pending_save(
+	directory_path: String, partial_name: String, warnings: Array[String] = []
+) -> void:
 	var json_name: String = partial_name.substr(0, partial_name.length() - 4)
 	var json_path: String = directory_path.path_join(json_name)
 	if FileAccess.file_exists(json_path):
 		return
 	var partial_path: String = directory_path.path_join(partial_name)
-	DirAccess.rename_absolute(partial_path, json_path)
+	if DirAccess.rename_absolute(partial_path, json_path) == OK:
+		warnings.append("recovered interrupted save: " + json_path)
 
 
 func _atomic_write(path: String, content: String) -> bool:
