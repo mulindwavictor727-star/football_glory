@@ -349,3 +349,100 @@ func test_coordinator_launches_match_screen_and_returns() -> void:
 	match_screen._on_back_to_tactics_pressed()
 	assert_true(squad_screen.visible)
 	assert_false(match_screen.visible)
+
+
+# covers: AC-2
+func test_home_club_switch_updates_theme_context_palette() -> void:
+	var screen: SquadTacticsScreen = _make_screen(_unique_root("theme"))
+	var initial_club_id: String = screen._session.home_club_id
+	var initial_accent: Color = screen._theme_context.resolve_palette().accent
+	var target_id: String = "harbor_fc" if initial_club_id != "harbor_fc" else "athletic_metro"
+	var target_index: int = screen._club_ids.find(target_id)
+	assert_true(target_index >= 0)
+
+	screen._home_option.select(target_index)
+	screen._on_home_club_selected(target_index)
+
+	var expected_club: ClubData = screen._club_by_id(target_id)
+	assert_eq(screen._session.home_club_id, target_id)
+	assert_eq(
+		screen._theme_context.resolve_palette().club_id,
+		target_id,
+	)
+	assert_ne(screen._theme_context.resolve_palette().accent, initial_accent)
+
+
+# covers: AC-4
+func test_team_sliders_and_slot_role_duty_update_setup_and_dirty_state() -> void:
+	var screen: SquadTacticsScreen = _make_screen(_unique_root("sliders"))
+	var setup: TacticalSetupData = screen._session.home_setup
+	var slider_fields: Array[String] = [
+		"mentality",
+		"passing_style",
+		"attacking_width",
+		"pressing_intensity",
+		"defensive_line",
+		"compactness",
+	]
+	for field: String in slider_fields:
+		var target_value: int = 2 if int(setup.get(field)) != 2 else 4
+		screen._on_slider_pressed(field, target_value)
+		assert_eq(int(setup.get(field)), target_value, "slider %s must update" % field)
+	assert_true(screen._session.home_dirty)
+
+	screen._selected_entry = {"kind": "slot", "index": 4}
+	screen._refresh_inspector()
+	screen._on_inspector_role_selected("box_to_box")
+	screen._on_inspector_duty_selected("support")
+	assert_eq(setup.slots[4].role_id, "box_to_box")
+	assert_eq(setup.slots[4].duty, "support")
+
+
+# covers: AC-5
+func test_overwrite_custom_setup_persists_changes_and_protects_presets() -> void:
+	var root: String = _unique_root("overwrite")
+	var screen: SquadTacticsScreen = _make_screen(root)
+	assert_false(screen._session.home_setup.is_custom)
+	assert_true(screen._overwrite_button.disabled)
+	assert_true(screen._delete_button.disabled)
+
+	screen._setup_name_input.text = "Pressing Variant"
+	screen._on_save_copy_pressed()
+	var custom_id: String = screen._session.home_setup.id
+	assert_false(screen._overwrite_button.disabled)
+
+	var new_mentality: int = 5 if screen._session.home_setup.mentality != 5 else 1
+	screen._on_slider_pressed("mentality", new_mentality)
+	assert_true(screen._session.home_dirty)
+
+	screen._on_overwrite_pressed()
+	assert_false(screen._session.home_dirty)
+
+	var repository: SaveRepository = SaveRepository.new()
+	repository.init(root)
+	var loaded: LoadResultData = repository.load_tactics(screen._session.home_club_id)
+	var reloaded: TacticalSetupData = null
+	for item: TacticalSetupData in loaded.tactics:
+		if item.id == custom_id:
+			reloaded = item
+	assert_not_null(reloaded)
+	assert_eq(reloaded.mentality, new_mentality)
+
+
+# covers: AC-7
+func test_narrow_tab_switching_toggles_panel_visibility() -> void:
+	var screen: SquadTacticsScreen = _make_screen(_unique_root("tabs"))
+	screen._on_narrow_tab_pressed(1)
+	assert_false(screen._squad_panel.visible)
+	assert_true(screen._pitch_panel.visible)
+	assert_false(screen._tactics_panel.visible)
+
+	screen._on_narrow_tab_pressed(2)
+	assert_false(screen._squad_panel.visible)
+	assert_false(screen._pitch_panel.visible)
+	assert_true(screen._tactics_panel.visible)
+
+	screen._on_narrow_tab_pressed(0)
+	assert_true(screen._squad_panel.visible)
+	assert_false(screen._pitch_panel.visible)
+	assert_false(screen._tactics_panel.visible)

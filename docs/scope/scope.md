@@ -19,7 +19,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 6 | Player perception and Utility AI | Slice 1 | done |
 | 7 | Team tactics and collective coordination | Slice 2 | done |
 | 8 | Essential set piece restarts | Slice 2 | done |
-| 9 | Squad selection and tactics screen | Slice 3 | in-progress |
+| 9 | Squad selection and tactics screen | Slice 3 | done |
 | 10 | Tactical changes and match stats | Slice 3 | planned |
 | 11 | AI debug overlay and diagnostic logs | Slice 4 | planned |
 | 12 | Match audio and highlight replays | Slice 4 | planned |
@@ -141,21 +141,21 @@ spec [0007](../specs/0007-essential-set-piece-restarts.md) · code in `src/sim/s
 
 ## Slice 3: Manager match day loop
 
-### 9. Squad selection and tactics screen · in-progress
+### 9. Squad selection and tactics screen · done
 Provide the pre match management screen to pick a built in club, assign the starting XI and substitutes, configure formations, roles, and tactical sliders, and save or load custom setups locally before kickoff.
 **Done when:** you can choose a club, modify starters, formation, and tactics, save and reload that setup locally, and launch a match using those exact choices.
-spec [0008](../specs/0008-squad-selection-tactics-screen.md)
+spec [0008](../specs/0008-squad-selection-tactics-screen/index.md) · code in `src/ui/`, `src/data/`, `scenes/`, `data/tactics/`, `tests/test_squad_tactics_screen.gd`, `tests/test_scaffold.gd`
 - [x] Design it (spec): `/architect squad selection and tactics screen`
-- [ ] Build it: `/develop squad selection and tactics screen`
-  - [ ] `DataRegistry` helpers, mirror match `_away` ID disambiguation, `MatchSessionData`, and `Main` coordinator (`AC-1`, `AC-2`, `AC-7`)
-  - [ ] Squad, bench, and reserves swaps, formation preset switcher, and vertical `TacticsPitchControl` (`AC-3`, `AC-7`)
-  - [ ] `UiTheme` widget styles, six tactical `ActionButton` step pills, and per slot inspector with conflict guard (`AC-4`)
-  - [ ] `SaveRepository` custom setup save/load/delete, dirty confirmation, Reset to Preset, and narrow `< 900px` tabs (`AC-5`, `AC-6`, `AC-7`)
-  - [ ] Update `tests/test_scaffold.gd`, add `tests/test_squad_tactics_screen.gd`, and verify lint, format, boot, and GUT (`AC-8`)
-- [ ] Verify it: `/check verify squad selection and tactics screen`
-- [ ] Test it: `/test squad selection and tactics screen`
-- [ ] Review it (fresh model): `/check review squad selection and tactics screen`
-- [ ] Document it: `/document squad selection and tactics screen`
+- [x] Build it: `/develop squad selection and tactics screen`
+  - [x] `DataRegistry` helpers, mirror match `_away` ID disambiguation, `MatchSessionData`, and `Main` coordinator (`AC-1`, `AC-2`, `AC-7`)
+  - [x] Squad, bench, and reserves swaps, formation preset switcher, and vertical `TacticsPitchControl` (`AC-3`, `AC-7`)
+  - [x] `UiTheme` widget styles, six tactical `ActionButton` step pills, and per slot inspector with conflict guard (`AC-4`)
+  - [x] `SaveRepository` custom setup save/load/delete, dirty confirmation, Reset to Preset, and narrow `< 900px` tabs (`AC-5`, `AC-6`, `AC-7`)
+  - [x] Update `tests/test_scaffold.gd`, add `tests/test_squad_tactics_screen.gd`, and verify lint, format, boot, and GUT (`AC-8`)
+- [x] Verify it: `/check verify squad selection and tactics screen`
+- [x] Test it: `/test squad selection and tactics screen`
+- [x] Review it (fresh model): `/check review squad selection and tactics screen`
+- [x] Document it: `/document squad selection and tactics screen`
 
 ### 10. Tactical changes and match stats · needs a decision
 Support tactical adjustments and substitutions during a match and at half time, alongside live and full time match statistics and player performance ratings.
