@@ -1,17 +1,12 @@
 # 0008. Squad Selection and Tactics Screen
 
 **Date**: 2026-12-15
-**Status**: In Progress
+**Status**: Accepted
+**Companion docs**: [Rationale](rationale.md) · [Verify](verify.md)
 
 ## Summary
 
 Football Glory will open on a pre match Squad Selection and Tactics screen where you pick your club and opponent, swap starters and bench players, adjust formations and custom slot positions on an interactive pitch, and tune team sliders and player instructions before kickoff. Custom setups save locally through `SaveRepository` so built in presets stay untouched, and your choices pass into `MatchScreen` via a transient session object that preserves your setup when you return after a match.
-
-## Context
-
-The headless match engine, utility AI, team tactics coordination, and set piece restarts already run end to end, and the data layer (`DataRegistry`, `SaveRepository`, `MatchConfigBuilder`) already supports custom formations, slot anchors, tactical sliders, and local persistence. Right now, however, `scenes/main.tscn` boots directly into `MatchScreen` with hardcoded default clubs and no user interface to manage a squad or tactics before kickoff.
-
-Without a pre match management screen, the defining link between managerial decisions and autonomous football cannot be experienced interactively. The screen must follow `docs/design.md` (`UiTokens`, `UiThemeContext`, `ResponsiveShell`, `PlayerTokenView`) so desktop (`1280x720` minimum) and narrow (`< 900px` width) viewports stay crisp, while keeping `src/sim/` completely decoupled from UI code.
 
 ## Requirements
 
@@ -30,29 +25,6 @@ Without a pre match management screen, the defining link between managerial deci
 - **AC-7**: The screen uses `ResponsiveShell` (with the desktop left navigation rail hidden when `nav_items` is empty) with a top match bar (Home vs Away, Seed, Kickoff) and a three column desktop workspace (`>= 900px`: Squad, Bench and Reserves list; Vertical Tactics Pitch; Team Sliders and Slot Inspector) that switches to a `[Squad | Pitch | Tactics]` tabbed narrow view (`< 900px`) without clipping or overlapping controls; `MatchScreen` preserves session setups on `Restart` or `Random` and provides a `Back to Tactics` button that restores `MatchSessionData`.
 - **AC-8**: All new and updated scripts pass `gdlint`, `gdformat --check`, Godot headless boot check, updated `tests/test_scaffold.gd` coordinator checks, and a headless GUT test suite (`tests/test_squad_tactics_screen.gd`, using an isolated temp `user://` directory) covering lineup swaps, formation resets, slot `0` GK lock, `stay_back` vs `get_forward` guard, mirror match ID disambiguation, custom setup save/load/delete round trips, dirty confirmation state, and `MatchSessionData` handoff.
 
-## Options considered
-
-### Option 1: Single `SquadTacticsScreen` workspace with `ResponsiveShell` and `MatchSessionData`
-
-Build one unified pre match screen inside `ResponsiveShell` containing a top match bar and three coordinated panels (Squad and Bench list, Interactive Tactics Pitch, Team Sliders and Slot Inspector) that collapse into tabs below `900px`. A lightweight `MatchSessionData` (`RefCounted`) holds deep cloned working setups and transfers between `SquadTacticsScreen` and `MatchScreen`.
-
-**Pros**:
-- Keeps squad, pitch shape, and tactical sliders visible together on desktop without extra navigation clicks.
-- Reuses `DataRegistry`, `SaveRepository`, `MatchConfigBuilder`, `ResponsiveShell`, and `UiThemeContext` directly.
-
-**Cons**:
-- Requires careful responsive layout handling so the three desktop panels stack cleanly into tabs below `900px`.
-
-### Option 2: Two step wizard (Club and Squad first, then Tactics)
-
-Split club/squad selection and formation/tactics editing into two sequential screens before kickoff.
-
-**Pros**:
-- Less information on screen at one time on smaller viewports.
-
-**Cons**:
-- Forces repeated Back and Next clicks when checking how a player swap or formation change affects tactical roles.
-
 ## Decision
 
 **Chosen option**: Option 1: Single `SquadTacticsScreen` workspace with `ResponsiveShell` and `MatchSessionData`.
@@ -60,10 +32,6 @@ Split club/squad selection and formation/tactics editing into two sequential scr
 Open the application on `SquadTacticsScreen` inside `ResponsiveShell`, coordinate squad swaps, interactive pitch anchor dragging, six tactical sliders, slot instructions, and `SaveRepository` persistence against a deep cloned `TacticalSetupData` working copy, and pass a transient `MatchSessionData` between `SquadTacticsScreen` and `MatchScreen`.
 
 **Implementation skills**: `godot-gdscript` (`godotengine/godot`, `.agents/skills/godot-gdscript/`) · `godot-ui-control` (`godotengine/godot`, `.agents/skills/godot-ui-control/`) · `godot-nodes-scenes` (`godotengine/godot`, `.agents/skills/godot-nodes-scenes/`) · `godot-testing` (`godotengine/godot`, `.agents/skills/godot-testing/`)
-
-## Rationale
-
-The Tracer Bullet build approach favors getting the complete manager match day loop working end to end without extra menu layers. A single three column desktop workspace keeps player selection, pitch shape, and tactical sliders in one view so managers immediately see how every change affects the XI, while `ResponsiveShell` already handles the `< 900px` breakpoint cleanly. Deep cloning setups into `MatchSessionData` protects `DataRegistry` presets from accidental mutation and makes returning from `MatchScreen` seamless.
 
 ## Feature design
 
