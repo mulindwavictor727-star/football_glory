@@ -25,6 +25,8 @@ Holds the headless match simulation tree for Football Glory. All match time, det
 | `src/sim/team_tactics.gd` | Computes per team dynamic anchors, pressing traps, cover, overlaps, and third man runs |
 | `src/sim/team_tactics_context.gd` | Transient per team tactical context snapshot for one AI tick |
 | `src/sim/set_piece_logic.gd` | Set piece taker selection, restart shapes, opponent clearance, and timeout safeguard |
+| `src/sim/match_stats_tracker.gd` | Live per player stats, assist chains, minutes played, deterministic ratings, and match report building |
+| `src/sim/diagnostic_logger.gd` | In memory ring buffer of diagnostic log entries for opt in AI debug capture and JSONL export |
 
 ## Conventions
 
@@ -38,6 +40,7 @@ Holds the headless match simulation tree for Football Glory. All match time, det
 
 - `tests/test_scaffold.gd` scans simulation scripts for forbidden presentation tokens; keep new scripts under `src/sim/` free of those references.
 - `MatchRunner.advance_frame()` clamps incoming frame deltas at `MAX_FRAME_DELTA` (0.25 seconds) and clamps negative speed multipliers to `0.0` (paused).
+- AI debug capture is opt in via `MatchRunner.set_debug_capture_enabled()` and survives `start_match()` restarts; `DiagnosticLogger` only buffers entries in memory and never writes to disk on its own.
 
 ## Related specs
 

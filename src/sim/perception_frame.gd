@@ -11,3 +11,7 @@ var pressure_score: float = 0.0
 var open_space_dir: Vector2 = Vector2.ZERO
 var ball_visible: bool = false
 var known_ball_pos: Vector2 = Vector2.ZERO
+var facing_dir: Vector2 = Vector2.UP
+var vision_cone_half_deg: float = 0.0
+var vision_range_m: float = 0.0
+var awareness_radius_m: float = 0.0

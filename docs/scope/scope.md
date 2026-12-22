@@ -20,9 +20,9 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 7 | Team tactics and collective coordination | Slice 2 | done |
 | 8 | Essential set piece restarts | Slice 2 | done |
 | 9 | Squad selection and tactics screen | Slice 3 | done |
-| 10 | Tactical changes and match stats | Slice 3 | in-progress |
-| 11 | AI debug overlay and diagnostic logs | Slice 4 | planned |
-| 12 | Match audio and highlight replays | Slice 4 | planned |
+| 10 | Tactical changes and match stats | Slice 3 | done |
+| 11 | AI debug overlay and diagnostic logs | Slice 4 | done |
+| 12 | Match audio and highlight replays | Slice 4 | done |
 | 13 | Multi language localization | Slice 4 | planned |
 
 ## Foundations
@@ -157,7 +157,7 @@ spec [0008](../specs/0008-squad-selection-tactics-screen/index.md) · code in `s
 - [x] Review it (fresh model): `/check review squad selection and tactics screen`
 - [x] Document it: `/document squad selection and tactics screen`
 
-### 10. Tactical changes and match stats · in-progress
+### 10. Tactical changes and match stats · done
 Support tactical adjustments and substitutions during a match and at half time, alongside live and full time match statistics and player performance ratings.
 **Done when:** substitutions and tactical changes take effect cleanly in the live simulation, and full time displays accurate team stats and per player ratings.
 spec [0009](../specs/0009-tactical-changes-match-stats/index.md) · code in `src/data/`, `data/tuning/match_tuning.json`, `src/sim/`, `src/ui/`, `tests/test_tactical_changes_stats.gd`
@@ -175,15 +175,34 @@ spec [0009](../specs/0009-tactical-changes-match-stats/index.md) · code in `src
 
 ## Slice 4: Inspection, presentation, and localization
 
-### 11. AI debug overlay and diagnostic logs · needs a decision · Beta
+### 11. AI debug overlay and diagnostic logs · done · Beta
 Add a toggleable pitch overlay showing player states, perception targets, and passing lanes, plus local match event and diagnostic log export for playtest debugging.
 **Done when:** toggling the overlay displays live AI reasoning without slowing the match, and local diagnostic logs capture match events and errors cleanly.
-- [ ] Design it (spec): `/architect AI debug overlay and diagnostic logs`
+spec [0010](../specs/0010-ai-debug-overlay-and-logs/index.md) · code in `src/data/`, `src/sim/diagnostic_logger.gd`, `src/sim/match_runner.gd`, `src/sim/match_engine.gd`, `src/sim/utility_ai.gd`, `src/sim/player_perception.gd`, `src/sim/perception_frame.gd`, `src/render/debug_overlay_view.gd`, `src/render/pitch_view.gd`, `src/ui/components/debug_overlay_panel.gd`, `src/ui/match_screen.gd`, `tests/test_debug_overlay_and_logs.gd`
+- [x] Design it (spec): `/architect AI debug overlay and diagnostic logs`
+- [x] Build it: `/develop AI debug overlay and diagnostic logs`
+  - [x] Pure `RefCounted` debug and log models under `src/data/` (`AC-1`)
+  - [x] In memory `DiagnosticLogger`, `SaveRepository.save_diagnostic_log()`, and `MatchRunner` debug APIs (`AC-2`, `AC-4`, `AC-5`)
+  - [x] Opt in `MatchEngine` / `UtilityAi` / `PlayerPerception` capture plus minimal `DebugOverlayView` (`States`) and `D` hotkey toggle (`AC-2`, `AC-3`, `AC-4`, `AC-6`, `AC-7`)
+  - [x] `Cones`, `Lanes`, and `Tactics` layers, token hit testing, floating debug bar, top left inspector, and Full Time `Export Log` (`AC-6`, `AC-7`)
+  - [x] Headless GUT test suite `tests/test_debug_overlay_and_logs.gd`, lint, format, and boot checks (`AC-8`)
+- [x] Verify it: `/check verify AI debug overlay and diagnostic logs`
+- [x] Test it: `/test AI debug overlay and diagnostic logs`
 
-### 12. Match audio and highlight replays · needs a decision
+### 12. Match audio and highlight replays · done
 Wire match events to referee whistle, ball kick, and crowd atmosphere audio from `Assets/sounds/`, and capture recent match states so users can play back key highlights and goals.
 **Done when:** audio cues fire cleanly in sync with match speed and events, and goal or key moment highlights replay accurately from recorded simulation snapshots.
-- [ ] Design it (spec): `/architect match audio and highlight replays`
+spec [0011](../specs/0011-match-audio-and-highlight-replays/index.md) · code in `src/data/audio_settings_data.gd`, `src/data/highlight_player_frame_data.gd`, `src/data/highlight_frame_data.gd`, `src/data/highlight_clip_data.gd`, `src/data/save_repository.gd`, `src/render/match_audio_controller.gd`, `src/render/highlight_recorder.gd`, `src/ui/match_screen.gd`, `tests/test_audio_and_highlights.gd`
+- [x] Design it (spec): `/architect match audio and highlight replays`
+- [x] Build it: `/develop match audio and highlight replays`
+  - [x] Pure `AudioSettingsData`, `HighlightPlayerFrameData`, `HighlightFrameData`, and `HighlightClipData` models plus `SaveRepository` atomic settings persistence (`AC-1`, `AC-2`)
+  - [x] Presentation side `MatchAudioController` using `Assets/sounds/` with kick cooldown, pause/speed gating, and replay mix (`AC-3`, `AC-4`, `AC-5`)
+  - [x] In memory `HighlightRecorder` 8s pre roll / 2s post roll ring buffer with 20 clip cap and goal/half/full time flush (`AC-6`)
+  - [x] `MatchScreen` Mute/Volume HUD, `Highlights` picker, automatic goal replay, transport bar, and `tests/test_audio_and_highlights.gd` (`AC-7`, `AC-8`, `AC-9`)
+- [x] Verify it: `/check verify match audio and highlight replays`
+- [x] Test it: `/test match audio and highlight replays`
+- [x] Review it (fresh model): `/check review match audio and highlight replays`
+- [x] Document it: `/document match audio and highlight replays`
 
 ### 13. Multi language localization · needs a decision
 Extract UI copy, tactical terms, and match commentary labels into a localization table with runtime language switching across management screens and match HUD.

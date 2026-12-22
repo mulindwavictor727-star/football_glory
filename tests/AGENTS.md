@@ -18,6 +18,9 @@ Contains the GUT (Godot Unit Test) suite that verifies determinism, fixed timest
 | `tests/test_team_tactics.gd` | GUT coverage for dynamic anchors, pressing triggers, overlaps, awareness scaling, and tactical separation |
 | `tests/test_set_pieces.gd` | GUT coverage for out of play classification, set piece shapes, timeout recovery, and multi seed sweeps |
 | `tests/test_squad_tactics_screen.gd` | GUT coverage for squad swaps, formation resets, slot GK lock, setup save/load/delete, dirty guard, and session handoff |
+| `tests/test_tactical_changes_stats.gd` | GUT coverage for live tactical changes, queued substitutions, Away AI fatigue subs, per player stats, ratings, and report persistence |
+| `tests/test_debug_overlay_and_logs.gd` | GUT coverage for debug snapshot and diagnostic log models, capture determinism, JSONL export, overlay toggling, and hit testing |
+| `tests/test_audio_and_highlights.gd` | GUT coverage for audio settings persistence, highlight recorder windowing and clip caps, audio cue gating, and replay state transitions |
 | `tests/test_save_repository.gd` | GUT coverage for `SaveRepository` atomic writes, safe ID slugs, and corrupt save warnings |
 | `.gutconfig.json` | GUT runner config (`res://tests/`, `test_` prefix, `.gd` suffix, auto exit) |
 | `test-preferences.json` | Test framework settings read by workflow skills |

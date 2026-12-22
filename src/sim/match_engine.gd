@@ -31,6 +31,12 @@ var _kickoff_team_id: String = ""
 var _home_possession_ticks: int = 0
 var _away_possession_ticks: int = 0
 var _total_play_ticks: int = 0
+var _debug_capture_enabled: bool = false
+var _ai_tick_index: int = 0
+var _latest_debug_snapshot: AiDebugSnapshotData = null
+var _pending_debug_log_entries: Array[DiagnosticLogEntryData] = []
+var _kickoff_home_formation_id: String = ""
+var _kickoff_away_formation_id: String = ""
 
 
 func start_match(config: MatchConfigData, rng: MatchRng) -> MatchStateData:
@@ -52,6 +58,15 @@ func start_match(config: MatchConfigData, rng: MatchRng) -> MatchStateData:
 	_home_possession_ticks = 0
 	_away_possession_ticks = 0
 	_total_play_ticks = 0
+	_ai_tick_index = 0
+	_latest_debug_snapshot = null
+	_pending_debug_log_entries.clear()
+	_kickoff_home_formation_id = (
+		_config.home_formation.id if _config.home_formation != null else ""
+	)
+	_kickoff_away_formation_id = (
+		_config.away_formation.id if _config.away_formation != null else ""
+	)
 
 	_flow.initialize(_state)
 	_state.players = _player_steer.create_players(_config, 1)
@@ -66,6 +81,34 @@ func start_match(config: MatchConfigData, rng: MatchRng) -> MatchStateData:
 
 func get_state() -> MatchStateData:
 	return _state
+
+
+func set_debug_capture_enabled(enabled: bool) -> void:
+	_debug_capture_enabled = enabled
+	if not enabled:
+		_latest_debug_snapshot = null
+
+
+func is_debug_capture_enabled() -> bool:
+	return _debug_capture_enabled
+
+
+func get_ai_debug_snapshot() -> AiDebugSnapshotData:
+	return _latest_debug_snapshot if _debug_capture_enabled else null
+
+
+func consume_debug_log_entries() -> Array[DiagnosticLogEntryData]:
+	var flushed: Array[DiagnosticLogEntryData] = _pending_debug_log_entries.duplicate()
+	_pending_debug_log_entries.clear()
+	return flushed
+
+
+func get_kickoff_formation_id(side: String) -> String:
+	return _kickoff_home_formation_id if side == "home" else _kickoff_away_formation_id
+
+
+func get_active_config() -> MatchConfigData:
+	return _config
 
 
 func step_tick(delta_seconds: float, ai_ticked: bool) -> Array[MatchEventData]:
@@ -304,6 +347,7 @@ func build_match_report() -> MatchReportData:
 
 
 func _run_ai_tick() -> void:
+	_ai_tick_index += 1
 	for brain: PlayerBrainState in _brains.values():
 		brain.action_cooldown_ticks = maxi(brain.action_cooldown_ticks - 1, 0)
 
@@ -322,17 +366,27 @@ func _run_ai_tick() -> void:
 		_config.home_club_id: {},
 		_config.away_club_id: {},
 	}
+	var debug_players: Array[PlayerAiDebugData] = []
 	for player: PlayerMatchData in _state.players:
 		var brain: PlayerBrainState = _brains[player.player_id]
-		if brain.stagger_ticks > 0:
-			continue
 		var frame: PerceptionFrame = frames[player.player_id]
+		if brain.stagger_ticks > 0:
+			if _debug_capture_enabled:
+				debug_players.append(
+					_build_player_debug_data(player, brain, frame, brain.current_intent, null)
+				)
+			continue
 		var team_context: TeamTacticsContext = _team_contexts.get(player.team_id)
 		var is_primary_presser: bool = (
 			team_context != null and team_context.primary_presser_id == player.player_id
 		)
 		var roster_player: PlayerData = _find_roster_player(player.player_id)
 		var team_marks: Dictionary = claimed_marks.get(player.team_id, {})
+		var previous_intent: String = brain.current_intent
+		var previous_pass_target_id: String = brain.pass_target_id
+		var debug_trace: AiDebugTraceData = (
+			AiDebugTraceData.new() if _debug_capture_enabled else null
+		)
 		var decision: Dictionary = _utility_ai.choose_action(
 			player,
 			roster_player,
@@ -342,15 +396,121 @@ func _run_ai_tick() -> void:
 			_config,
 			is_primary_presser,
 			team_marks,
-			team_context
+			team_context,
+			debug_trace
 		)
 		if str(decision.get("intent", "")) == "mark":
 			var target_id: String = str(decision.get("target_player_id", ""))
 			if not target_id.is_empty():
 				team_marks[target_id] = true
 		_player_fsm.apply_decision(player, brain, decision, _state, _config, _rng)
+		if _debug_capture_enabled:
+			debug_players.append(
+				_build_player_debug_data(player, brain, frame, previous_intent, debug_trace)
+			)
+			if (
+				brain.current_intent != previous_intent
+				or brain.pass_target_id != previous_pass_target_id
+			):
+				_record_ai_change(
+					player, brain, previous_intent, previous_pass_target_id, debug_trace
+				)
 
 	_goalkeeper_logic.update_targets(_state.players, _state.ball, _config, _flow.get_half_number())
+	if _debug_capture_enabled:
+		var snapshot: AiDebugSnapshotData = AiDebugSnapshotData.new()
+		snapshot.tick_index = _state.tick_index
+		snapshot.ai_tick_index = _ai_tick_index
+		snapshot.clock_seconds = _state.clock_seconds
+		snapshot.half_number = _flow.get_half_number()
+		snapshot.phase = _state.phase
+		snapshot.players = debug_players
+		snapshot.teams = [
+			_build_team_debug_data(_team_contexts.get(_config.home_club_id)),
+			_build_team_debug_data(_team_contexts.get(_config.away_club_id)),
+		]
+		_latest_debug_snapshot = snapshot
+
+
+func _build_player_debug_data(
+	player: PlayerMatchData,
+	brain: PlayerBrainState,
+	frame: PerceptionFrame,
+	previous_intent: String,
+	debug_trace: AiDebugTraceData
+) -> PlayerAiDebugData:
+	var data: PlayerAiDebugData = PlayerAiDebugData.new()
+	data.player_id = player.player_id
+	data.team_id = player.team_id
+	data.position = player.position
+	data.facing_dir = frame.facing_dir
+	data.fsm_state = brain.fsm_state
+	data.intent = brain.current_intent
+	data.previous_intent = previous_intent
+	data.target_position = brain.target_position
+	data.pass_target_id = brain.pass_target_id
+	data.vision_cone_half_deg = frame.vision_cone_half_deg
+	data.vision_range_m = frame.vision_range_m
+	data.awareness_radius_m = frame.awareness_radius_m
+	data.ball_visible = frame.ball_visible
+	data.ball_memory_age_sec = brain.ball_memory_age_sec
+	data.pressure_score = frame.pressure_score
+	data.nearest_opponent_dist_m = frame.nearest_opponent_dist_m
+	data.stamina = player.stamina
+	data.stagger_ticks = brain.stagger_ticks
+	if debug_trace != null:
+		data.winning_score = debug_trace.winning_score
+		data.hysteresis_bonus = debug_trace.hysteresis_bonus
+		data.commit_locked = debug_trace.commit_locked
+		data.utility_scores = debug_trace.utility_scores.duplicate(true)
+		data.candidate_passes = debug_trace.candidate_passes.duplicate(true)
+	return data
+
+
+func _build_team_debug_data(context: TeamTacticsContext) -> TeamTacticsDebugData:
+	var data: TeamTacticsDebugData = TeamTacticsDebugData.new()
+	if context == null:
+		return data
+	data.team_id = context.team_id
+	data.phase = context.phase
+	data.ball_zone_progress = context.ball_zone_progress
+	data.defensive_line_y = context.defensive_line_y
+	data.pressing_trigger_active = context.pressing_trigger_active
+	data.primary_presser_id = context.primary_presser_id
+	data.cover_targets = context.cover_targets.duplicate(true)
+	data.overlap_runner_id = context.overlap_runner_id
+	data.overlap_target = context.overlap_target
+	data.third_man_runner_id = context.third_man_runner_id
+	data.third_man_target = context.third_man_target
+	data.dynamic_anchors = context.dynamic_anchors.duplicate(true)
+	return data
+
+
+func _record_ai_change(
+	player: PlayerMatchData,
+	brain: PlayerBrainState,
+	previous_intent: String,
+	previous_pass_target_id: String,
+	debug_trace: AiDebugTraceData
+) -> void:
+	var entry: DiagnosticLogEntryData = DiagnosticLogEntryData.new()
+	entry.tick_index = _state.tick_index
+	entry.half_number = _flow.get_half_number()
+	entry.clock_seconds = _state.clock_seconds
+	entry.category = "ai_change"
+	entry.level = "info"
+	entry.team_id = player.team_id
+	entry.player_id = player.player_id
+	entry.message = "%s -> %s" % [previous_intent, brain.current_intent]
+	entry.payload = {
+		"previous_intent": previous_intent,
+		"intent": brain.current_intent,
+		"previous_pass_target_id": previous_pass_target_id,
+		"pass_target_id": brain.pass_target_id,
+		"winning_score": debug_trace.winning_score if debug_trace != null else 0.0,
+		"commit_locked": debug_trace.commit_locked if debug_trace != null else false,
+	}
+	_pending_debug_log_entries.append(entry)
 
 
 func _try_goalkeeper_saves() -> void:
@@ -464,6 +624,7 @@ func _reset_for_kickoff() -> void:
 	_state.ext.erase("pending_pass")
 	_stats_tracker.clear_assist_chain()
 	_team_contexts.clear()
+	_latest_debug_snapshot = null
 	var center: Vector2 = Vector2(
 		_config.tuning.pitch_width_m * 0.5, _config.tuning.pitch_length_m * 0.5
 	)

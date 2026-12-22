@@ -46,7 +46,8 @@ func choose_action(
 	config: MatchConfigData,
 	is_primary_presser: bool,
 	claimed_marks: Dictionary = {},
-	team_context: TeamTacticsContext = null
+	team_context: TeamTacticsContext = null,
+	debug_trace: AiDebugTraceData = null
 ) -> Dictionary:
 	var fallback: Dictionary = {
 		"intent": "hold_shape",
@@ -57,13 +58,13 @@ func choose_action(
 	if player == null or brain == null or frame == null or state == null or config == null:
 		return fallback
 	if player.role_group == "GK":
-		return _choose_goalkeeper(player, roster_player, brain, frame, state, config)
+		return _choose_goalkeeper(player, roster_player, brain, frame, state, config, debug_trace)
 	if brain.stagger_ticks > 0:
 		return _result("hold_shape", brain.target_position, "", 0.0)
 
 	var has_ball: bool = state.ball != null and state.ball.owner_player_id == player.player_id
 	if has_ball:
-		return _choose_on_ball(player, roster_player, brain, frame, state, config)
+		return _choose_on_ball(player, roster_player, brain, frame, state, config, debug_trace)
 	return _choose_off_ball(
 		player,
 		roster_player,
@@ -73,7 +74,8 @@ func choose_action(
 		config,
 		is_primary_presser,
 		claimed_marks,
-		team_context
+		team_context,
+		debug_trace
 	)
 
 
@@ -83,7 +85,8 @@ func _choose_on_ball(
 	brain: PlayerBrainState,
 	frame: PerceptionFrame,
 	state: MatchStateData,
-	config: MatchConfigData
+	config: MatchConfigData,
+	debug_trace: AiDebugTraceData = null
 ) -> Dictionary:
 	var attrs: OutfieldAttrsData = _outfield_attrs(roster_player)
 	var personality: PersonalityData = _personality(roster_player)
@@ -163,6 +166,24 @@ func _choose_on_ball(
 			)
 		var score: float = float(pass_eval["score"])
 		var pass_target_id: String = str(pass_eval["target_player_id"])
+		if debug_trace != null:
+			var lane_danger: int = _count_lane_opponents(
+				player.position, receiver_pos, pass_dist, frame
+			)
+			(
+				debug_trace
+				. candidate_passes
+				. append(
+					{
+						"target_player_id": pass_target_id,
+						"target_pos": pass_eval["target_pos"],
+						"score": score,
+						"lane_danger": lane_danger,
+						"in_cone": in_cone,
+						"from_memory": not in_cone,
+					}
+				)
+			)
 		var best_pass_id: String = str(best_pass.get("target_player_id", "~"))
 		if score > best_pass_score or (score == best_pass_score and pass_target_id < best_pass_id):
 			best_pass_score = score
@@ -210,7 +231,7 @@ func _choose_on_ball(
 			if candidates.has(key):
 				var entry: Dictionary = candidates[key]
 				entry["score"] = float(entry["score"]) - 25.0
-	return _pick_best(candidates, brain)
+	return _pick_best(candidates, brain, debug_trace)
 
 
 func _evaluate_pass(
@@ -320,7 +341,8 @@ func _choose_off_ball(
 	config: MatchConfigData,
 	is_primary_presser: bool,
 	claimed_marks: Dictionary = {},
-	team_context: TeamTacticsContext = null
+	team_context: TeamTacticsContext = null,
+	debug_trace: AiDebugTraceData = null
 ) -> Dictionary:
 	var attrs: OutfieldAttrsData = _outfield_attrs(roster_player)
 	var personality: PersonalityData = _personality(roster_player)
@@ -423,7 +445,7 @@ func _choose_off_ball(
 		+ box_threat * 12.0
 	)
 	candidates["hold_shape"] = _candidate(shape_score, shape_target, "")
-	return _pick_best(candidates, brain)
+	return _pick_best(candidates, brain, debug_trace)
 
 
 func _defensive_anchor(
@@ -547,10 +569,16 @@ func _choose_goalkeeper(
 	_brain: PlayerBrainState,
 	frame: PerceptionFrame,
 	state: MatchStateData,
-	config: MatchConfigData
+	config: MatchConfigData,
+	debug_trace: AiDebugTraceData = null
 ) -> Dictionary:
 	var has_ball: bool = state.ball != null and state.ball.owner_player_id == player.player_id
 	if not has_ball:
+		if debug_trace != null:
+			debug_trace.utility_scores["gk_guard"] = 0.0
+			debug_trace.winning_score = 0.0
+			debug_trace.hysteresis_bonus = 0.0
+			debug_trace.commit_locked = false
 		return _result("gk_guard", player.position, "", 0.0)
 	var gk_attrs: GoalkeeperAttrsData = (
 		roster_player.gk_attrs if roster_player != null else GoalkeeperAttrsData.new()
@@ -566,14 +594,21 @@ func _choose_goalkeeper(
 		var clear_target: Vector2 = _clamp_pitch(
 			Vector2(player.position.x, player.position.y + attack_y * 45.0), config
 		)
+		var clear_score: float = 30.0 + gk_attrs.distribution * 0.3
+		if debug_trace != null:
+			debug_trace.utility_scores["distribute_clear"] = clear_score
+			debug_trace.winning_score = clear_score
+			debug_trace.hysteresis_bonus = 0.0
+			debug_trace.commit_locked = false
 		return _result(
 			"distribute_clear",
 			clear_target,
 			"",
-			30.0 + gk_attrs.distribution * 0.3,
+			clear_score,
 		)
 	var best_receiver: PlayerMatchData = null
 	var best_score: float = -INF
+	var best_lane_danger: int = 0
 	for teammate: PlayerMatchData in frame.visible_teammates:
 		if teammate.role_group == "GK":
 			continue
@@ -592,15 +627,40 @@ func _choose_goalkeeper(
 		):
 			best_score = score
 			best_receiver = teammate
+			best_lane_danger = lane_danger
 	if best_receiver == null:
 		var attack_y: float = MatchSides.attack_direction(
 			player.team_id, config, _half_number(state)
 		)
+		if debug_trace != null:
+			debug_trace.utility_scores["distribute_clear"] = 20.0
+			debug_trace.winning_score = 20.0
+			debug_trace.hysteresis_bonus = 0.0
+			debug_trace.commit_locked = false
 		return _result(
 			"distribute_clear",
 			_clamp_pitch(Vector2(player.position.x, player.position.y + attack_y * 45.0), config),
 			"",
 			20.0,
+		)
+	if debug_trace != null:
+		debug_trace.utility_scores["distribute_short"] = best_score
+		debug_trace.winning_score = best_score
+		debug_trace.hysteresis_bonus = 0.0
+		debug_trace.commit_locked = false
+		(
+			debug_trace
+			. candidate_passes
+			. append(
+				{
+					"target_player_id": best_receiver.player_id,
+					"target_pos": best_receiver.position,
+					"score": best_score,
+					"lane_danger": best_lane_danger,
+					"in_cone": true,
+					"from_memory": false,
+				}
+			)
 		)
 	return _result(
 		"distribute_short",
@@ -610,25 +670,38 @@ func _choose_goalkeeper(
 	)
 
 
-func _pick_best(candidates: Dictionary, brain: PlayerBrainState) -> Dictionary:
+func _pick_best(
+	candidates: Dictionary, brain: PlayerBrainState, debug_trace: AiDebugTraceData = null
+) -> Dictionary:
 	var adjusted: Dictionary = {}
 	var best_intent: String = ""
 	var best_score: float = -INF
 	for intent: Variant in candidates:
 		var name: String = str(intent)
 		var entry: Dictionary = candidates[name]
-		var score: float = float(entry["score"])
+		var raw_score: float = float(entry["score"])
+		var score: float = raw_score
+		if debug_trace != null:
+			debug_trace.utility_scores[name] = raw_score
 		if name == brain.current_intent:
 			score += HYSTERESIS_BONUS
 		adjusted[name] = score
 		if score > best_score or (score == best_score and name < best_intent):
 			best_score = score
 			best_intent = name
+	var commit_locked: bool = false
 	if brain.action_cooldown_ticks > 0 and adjusted.has(brain.current_intent):
 		var current_score: float = float(adjusted[brain.current_intent])
 		if best_intent != brain.current_intent and best_score < current_score + COMMIT_MARGIN:
 			best_intent = brain.current_intent
 			best_score = current_score
+			commit_locked = true
+	if debug_trace != null:
+		debug_trace.hysteresis_bonus = (
+			HYSTERESIS_BONUS if candidates.has(brain.current_intent) else 0.0
+		)
+		debug_trace.commit_locked = commit_locked
+		debug_trace.winning_score = best_score
 	var chosen: Dictionary = candidates[best_intent]
 	return _result(
 		best_intent,

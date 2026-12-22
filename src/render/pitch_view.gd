@@ -60,6 +60,22 @@ func pitch_rect() -> Rect2:
 	return _pitch_rect
 
 
+func pick_player_id_at(local_pos: Vector2) -> String:
+	var best_id: String = ""
+	var best_dist_sq: float = INF
+	var hit_radius: float = maxf(TOKEN_BASE_DIAMETER_PX * _token_scale() * 0.5 + 4.0, 14.0)
+	var hit_radius_sq: float = hit_radius * hit_radius
+	for player_id: Variant in _tokens:
+		var token: PlayerTokenView = _tokens[player_id]
+		if token == null or not token.visible:
+			continue
+		var dist_sq: float = token.position.distance_squared_to(local_pos)
+		if dist_sq <= hit_radius_sq and dist_sq < best_dist_sq:
+			best_dist_sq = dist_sq
+			best_id = str(player_id)
+	return best_id
+
+
 func meter_to_local(meters: Vector2, clamp_to_pitch: bool = true) -> Vector2:
 	if _pitch_rect.size.x <= 0.0 or _pitch_rect.size.y <= 0.0:
 		_pitch_rect = _compute_pitch_rect()
