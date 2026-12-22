@@ -404,3 +404,53 @@ func test_debug_overlay_visibility_and_pitch_hit_testing() -> void:
 	var hit_pos: Vector2 = pitch.meter_to_local(first_player.position)
 	assert_eq(pitch.pick_player_id_at(hit_pos), first_player.player_id)
 	assert_eq(pitch.pick_player_id_at(Vector2(-500.0, -500.0)), "")
+
+
+# Regression coverage for PR #9 review findings:
+# mouse passthrough to DebugOverlayView and keeping overlay hidden during replay.
+func test_pr9_mouse_passthrough_and_replay_hides_debug_overlay() -> void:
+	var screen: MatchScreen = MATCH_SCREEN_SCENE.instantiate()
+	add_child_autofree(screen)
+	await get_tree().process_frame
+
+	# Finding 1: root and full-screen non-interactive wrappers ignore mouse events.
+	assert_eq(screen.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+	for node_name: String in [
+		"Background",
+		"ScoreboardBar",
+		"GoalBannerBar",
+		"MatchBarWrap",
+		"ReplayBannerWrap",
+		"ReplayTransportWrap",
+	]:
+		var ctrl: Control = screen.get_node(node_name) as Control
+		assert_not_null(ctrl, "Expected wrapper node %s" % node_name)
+		assert_eq(ctrl.mouse_filter, Control.MOUSE_FILTER_IGNORE, node_name)
+
+	# Finding 6: toggling a debug layer during replay keeps overlay hidden until replay exits.
+	var overlay: DebugOverlayView = screen.get_node("DebugOverlayView") as DebugOverlayView
+	var runner: MatchRunner = screen.get_node("MatchRunner") as MatchRunner
+	screen._toggle_debug_overlay()
+	for _i: int in range(6):
+		runner.step_tick()
+	assert_true(overlay.visible)
+
+	var clip: HighlightClipData = HighlightClipData.new()
+	clip.clip_id = 1
+	clip.scorer_name = "Test Scorer"
+	clip.match_minute = 10
+	clip.home_score = 1
+	clip.away_score = 0
+	clip.trigger_tick_index = 1
+	clip.frames.append(HighlightFrameData.from_match_state(runner.get_match_state()))
+
+	screen._start_replay(clip, true)
+	assert_false(overlay.visible)
+	var prev_lanes: bool = bool(screen._debug_layers.get("lanes", true))
+	screen._toggle_debug_layer("lanes")
+	assert_eq(bool(screen._debug_layers.get("lanes", true)), not prev_lanes)
+	assert_false(overlay.visible, "Layer chip toggle during replay must not show live overlay")
+
+	screen._exit_replay()
+	assert_true(overlay.visible, "Overlay must restore when replay exits")
+	assert_eq(bool(screen._debug_layers.get("lanes", true)), not prev_lanes)

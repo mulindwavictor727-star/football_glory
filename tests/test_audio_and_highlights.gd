@@ -508,3 +508,91 @@ func test_match_screen_replay_hides_and_restores_halftime_overlay() -> void:
 	assert_true(match_screen._halftime_overlay.visible)
 
 	_cleanup_dir(match_screen.save_root_dir)
+
+
+# Regression coverage for PR #9 review findings:
+# break highlights, tick-batch stop on replay, live pause crowd sync, active mute,
+# and keyboard volume persistence.
+func test_pr9_review_regressions_audio_and_highlights() -> void:
+	var match_screen: MatchScreen = MATCH_SCREEN_SCENE.instantiate()
+	var temp_root: String = "%s%d_pr9" % [TEST_ROOT_PREFIX, Time.get_ticks_usec()]
+	match_screen.save_root_dir = temp_root
+	add_child_autofree(match_screen)
+
+	# Finding 2: half-time and full-time overlays expose Highlights buttons in sync.
+	assert_not_null(match_screen._halftime_highlights_button)
+	assert_not_null(match_screen._fulltime_highlights_button)
+	assert_true(match_screen._halftime_highlights_button.disabled)
+	assert_true(match_screen._fulltime_highlights_button.disabled)
+	match_screen._highlight_recorder.on_match_event(
+		_make_event("goal", 10, "p_1", 12), null, _make_state(10, "goal_scored", 1, 0)
+	)
+	match_screen._highlight_recorder.on_match_event(_make_event("half_time", 11, "", 45))
+	assert_false(match_screen._halftime_highlights_button.disabled)
+	assert_false(match_screen._fulltime_highlights_button.disabled)
+	assert_eq(match_screen._halftime_highlights_button.text, "Highlights (1)")
+	assert_eq(match_screen._fulltime_highlights_button.text, "Highlights (1)")
+	# Recording the goal + half_time seals the clip and auto-starts replay; exit back to live.
+	if match_screen._replaying:
+		match_screen._exit_replay()
+
+	# Finding 3: advance_frame stops draining ticks when speed becomes 0 inside state_updated.
+	var runner: MatchRunner = add_child_autofree(MatchRunner.new())
+	runner.start_match(match_screen._config)
+	runner.set_speed_multiplier(4.0)
+	var ticks_seen: Array[int] = []
+	runner.state_updated.connect(
+		func(_s: MatchStateData) -> void:
+			ticks_seen.append(1)
+			runner.set_speed_multiplier(0.0)
+	)
+	var steps: int = runner.advance_frame(MatchRunner.MAX_FRAME_DELTA)
+	assert_eq(steps, 1, "advance_frame must stop immediately when speed drops to 0")
+	assert_eq(ticks_seen.size(), 1)
+
+	# Finding 4: pausing live playback or opening the drawer immediately deactivates crowd.
+	var state: MatchStateData = _make_state(30, "first_half", 0, 0)
+	match_screen._audio_controller.on_state_updated(state, 1.0, false, false)
+	assert_true(match_screen._audio_controller.is_crowd_active())
+	match_screen._set_speed_index(0)
+	assert_false(match_screen._audio_controller.is_crowd_active())
+	match_screen._set_speed_index(1)
+	match_screen._audio_controller.on_state_updated(state, 1.0, false, false)
+	assert_true(match_screen._audio_controller.is_crowd_active())
+	match_screen._open_drawer("stats")
+	assert_false(match_screen._audio_controller.is_crowd_active())
+	match_screen._close_drawer()
+
+	# Finding 5: configure() updates volume_db on all active cue players, not just crowd.
+	var audio: MatchAudioController = add_child_autofree(MatchAudioController.new())
+	var loud: AudioSettingsData = AudioSettingsData.new()
+	loud.muted = false
+	loud.master_volume = 1.0
+	audio.configure(loud)
+	var muted: AudioSettingsData = AudioSettingsData.new()
+	muted.muted = true
+	muted.master_volume = 1.0
+	audio.configure(muted)
+	assert_almost_eq(audio._whistle_player.volume_db, MatchAudioController.SILENT_DB, 0.01)
+	assert_almost_eq(audio._kick_player.volume_db, MatchAudioController.SILENT_DB, 0.01)
+	assert_almost_eq(audio._cheer_player.volume_db, MatchAudioController.SILENT_DB, 0.01)
+	var half: AudioSettingsData = AudioSettingsData.new()
+	half.muted = false
+	half.master_volume = 0.5
+	audio.configure(half)
+	assert_almost_eq(
+		audio._whistle_player.volume_db, MatchAudioController.WHISTLE_DB + linear_to_db(0.5), 0.01
+	)
+
+	# Finding 7: keyboard volume change saves on focus_exited without requiring drag_ended.
+	match_screen._volume_slider.value = 0.35
+	match_screen._on_volume_slider_changed(0.35)
+	assert_false(match_screen._volume_save_timer.is_stopped())
+	match_screen._on_volume_commit()
+	assert_true(match_screen._volume_save_timer.is_stopped())
+	var repo: SaveRepository = SaveRepository.new()
+	repo.init(temp_root)
+	var loaded: AudioSettingsData = repo.load_audio_settings()
+	assert_almost_eq(loaded.master_volume, 0.35, 0.001)
+
+	_cleanup_dir(temp_root)

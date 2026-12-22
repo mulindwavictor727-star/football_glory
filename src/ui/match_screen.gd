@@ -58,7 +58,10 @@ var _audio_controller: MatchAudioController = null
 var _highlight_recorder: HighlightRecorder = null
 var _mute_button: ActionButton = null
 var _volume_slider: HSlider = null
+var _volume_save_timer: Timer = null
 var _highlights_button: ActionButton = null
+var _halftime_highlights_button: ActionButton = null
+var _fulltime_highlights_button: ActionButton = null
 var _highlights_modal: Control = null
 var _highlights_list_box: VBoxContainer = null
 var _replay_banner_wrap: CenterContainer = null
@@ -198,9 +201,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _build_ui() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var background: ColorRect = ColorRect.new()
 	background.name = "Background"
 	background.color = UiTokens.BG_CANVAS
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	background.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
 
@@ -240,6 +245,7 @@ func _build_ui() -> void:
 func _build_scoreboard() -> void:
 	var bar: CenterContainer = CenterContainer.new()
 	bar.name = "ScoreboardBar"
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	bar.offset_bottom = UiTokens.SPACE_7 + UiTokens.SPACE_6
 	add_child(bar)
@@ -296,6 +302,7 @@ func _build_scoreboard() -> void:
 
 	var banner_bar: CenterContainer = CenterContainer.new()
 	banner_bar.name = "GoalBannerBar"
+	banner_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	banner_bar.set_anchors_preset(Control.PRESET_CENTER)
 	banner_bar.offset_top = -UiTokens.SPACE_8
 	banner_bar.offset_bottom = UiTokens.SPACE_8
@@ -312,6 +319,7 @@ func _build_scoreboard() -> void:
 func _build_match_bar() -> void:
 	var bar_wrap: CenterContainer = CenterContainer.new()
 	bar_wrap.name = "MatchBarWrap"
+	bar_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar_wrap.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	bar_wrap.offset_top = -UiTokens.SPACE_7 - UiTokens.SPACE_6
 	add_child(bar_wrap)
@@ -394,7 +402,15 @@ func _build_match_bar() -> void:
 	_volume_slider.tooltip_text = "Master Volume"
 	_volume_slider.value_changed.connect(_on_volume_slider_changed)
 	_volume_slider.drag_ended.connect(_on_volume_drag_ended)
+	_volume_slider.focus_exited.connect(_on_volume_commit)
 	row.add_child(_volume_slider)
+
+	_volume_save_timer = Timer.new()
+	_volume_save_timer.name = "VolumeSaveTimer"
+	_volume_save_timer.one_shot = true
+	_volume_save_timer.wait_time = 0.25
+	_volume_save_timer.timeout.connect(_save_audio_settings)
+	add_child(_volume_save_timer)
 
 
 func _build_overlays() -> void:
@@ -411,6 +427,13 @@ func _build_overlays() -> void:
 		_halftime_overlay.get_node("Center/Panel/Margin/VBox") as VBoxContainer
 	)
 	halftime_vbox.add_child(_halftime_tactics_button)
+
+	_halftime_highlights_button = _make_button("Highlights (0)")
+	_halftime_highlights_button.name = "HalftimeHighlightsButton"
+	_halftime_highlights_button.variant = ActionButton.Variant.SECONDARY
+	_halftime_highlights_button.disabled = true
+	_halftime_highlights_button.pressed.connect(_open_highlights_modal)
+	halftime_vbox.add_child(_halftime_highlights_button)
 
 	_fulltime_overlay = _make_overlay("FULL TIME", "Full Time")
 	var fulltime_panel: PanelCard = _fulltime_overlay.get_node("Center/Panel") as PanelCard
@@ -457,6 +480,13 @@ func _build_overlays() -> void:
 	_fulltime_export_button.variant = ActionButton.Variant.SECONDARY
 	_fulltime_export_button.pressed.connect(_on_fulltime_export_log_pressed)
 	fulltime_vbox.add_child(_fulltime_export_button)
+
+	_fulltime_highlights_button = _make_button("Highlights (0)")
+	_fulltime_highlights_button.name = "FulltimeHighlightsButton"
+	_fulltime_highlights_button.variant = ActionButton.Variant.SECONDARY
+	_fulltime_highlights_button.disabled = true
+	_fulltime_highlights_button.pressed.connect(_open_highlights_modal)
+	fulltime_vbox.add_child(_fulltime_highlights_button)
 
 	_fulltime_export_status = _make_label(UiTokens.FONT_XS)
 	_fulltime_export_status.name = "FulltimeExportLogStatusLabel"
@@ -739,6 +769,7 @@ func _set_speed_index(index: int) -> void:
 	_pause_button.variant = (
 		ActionButton.Variant.SECONDARY if _current_speed_index > 0 else ActionButton.Variant.PRIMARY
 	)
+	_sync_live_audio_state()
 
 
 func _on_pause_pressed() -> void:
@@ -778,6 +809,17 @@ func _on_back_to_tactics_pressed() -> void:
 
 func _on_halftime_continue_pressed() -> void:
 	_match_runner.resume_from_halftime()
+
+
+func _sync_live_audio_state() -> void:
+	if _audio_controller == null or _match_runner == null or _replaying:
+		return
+	var state: MatchStateData = _match_runner.get_match_state()
+	if state == null:
+		return
+	_audio_controller.on_state_updated(
+		state, SPEED_STEPS[_current_speed_index], _drawer_open or _current_speed_index == 0, false
+	)
 
 
 func _on_state_updated(state: MatchStateData) -> void:
@@ -1135,7 +1177,7 @@ func _dismiss_debug_inspector() -> void:
 
 
 func _refresh_debug_overlay() -> void:
-	if not _overlay_visible or _match_runner == null or _debug_overlay_view == null:
+	if not _overlay_visible or _replaying or _match_runner == null or _debug_overlay_view == null:
 		return
 	var snapshot: AiDebugSnapshotData = _match_runner.get_ai_debug_snapshot()
 	var home_id: String = _config.home_club_id if _config != null else ""
@@ -1243,9 +1285,17 @@ func _on_volume_slider_changed(new_value: float) -> void:
 	_audio_settings.master_volume = clampf(new_value, 0.0, 1.0)
 	if _audio_controller != null:
 		_audio_controller.configure(_audio_settings)
+	if _volume_save_timer != null:
+		_volume_save_timer.start()
 
 
 func _on_volume_drag_ended(_value_changed: bool) -> void:
+	_on_volume_commit()
+
+
+func _on_volume_commit() -> void:
+	if _volume_save_timer != null:
+		_volume_save_timer.stop()
 	if _volume_slider != null:
 		_audio_settings.master_volume = clampf(float(_volume_slider.value), 0.0, 1.0)
 	if _audio_controller != null:
@@ -1256,6 +1306,7 @@ func _on_volume_drag_ended(_value_changed: bool) -> void:
 func _build_replay_ui() -> void:
 	_replay_banner_wrap = CenterContainer.new()
 	_replay_banner_wrap.name = "ReplayBannerWrap"
+	_replay_banner_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_replay_banner_wrap.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	_replay_banner_wrap.offset_top = UiTokens.SPACE_7 + UiTokens.SPACE_6 + UiTokens.SPACE_2
 	_replay_banner_wrap.offset_bottom = _replay_banner_wrap.offset_top + 44.0
@@ -1276,6 +1327,7 @@ func _build_replay_ui() -> void:
 
 	_replay_transport_wrap = CenterContainer.new()
 	_replay_transport_wrap.name = "ReplayTransportWrap"
+	_replay_transport_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_replay_transport_wrap.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_replay_transport_wrap.offset_top = -(UiTokens.SPACE_7 + UiTokens.SPACE_6) * 2.0
 	_replay_transport_wrap.offset_bottom = -(UiTokens.SPACE_7 + UiTokens.SPACE_6)
@@ -1365,11 +1417,17 @@ func _build_highlights_modal() -> void:
 
 
 func _update_highlights_button() -> void:
-	if _highlights_button == null or _highlight_recorder == null:
+	if _highlight_recorder == null:
 		return
 	var count: int = _highlight_recorder.get_clip_count()
-	_highlights_button.text = "Highlights (%d)" % count
-	_highlights_button.disabled = count == 0
+	var label_text: String = "Highlights (%d)" % count
+	var is_disabled: bool = count == 0
+	for button: ActionButton in [
+		_highlights_button, _halftime_highlights_button, _fulltime_highlights_button
+	]:
+		if button != null:
+			button.text = label_text
+			button.disabled = is_disabled
 
 
 func _open_highlights_modal() -> void:

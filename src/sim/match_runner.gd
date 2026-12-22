@@ -221,6 +221,8 @@ func set_speed_multiplier(multiplier: float) -> void:
 		_speed_multiplier = maxf(0.0, multiplier)
 	else:
 		_speed_multiplier = 0.0
+	if _speed_multiplier <= 0.0:
+		_accumulator = 0.0
 
 
 func advance_frame(frame_delta: float) -> int:
@@ -233,6 +235,8 @@ func advance_frame(frame_delta: float) -> int:
 	var steps_run: int = 0
 	var safety_limit: int = ceili(MAX_FRAME_DELTA / FIXED_DT * 4.0)
 	while _accumulator >= FIXED_DT and steps_run < safety_limit:
+		if _speed_multiplier <= 0.0:
+			break
 		_accumulator -= FIXED_DT
 		step_tick(FIXED_DT)
 		steps_run += 1

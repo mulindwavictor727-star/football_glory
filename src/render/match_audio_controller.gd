@@ -50,7 +50,7 @@ func _ready() -> void:
 
 func configure(settings: AudioSettingsData) -> void:
 	_settings = AudioSettingsData.new() if settings == null else settings
-	_apply_crowd_mix()
+	_apply_all_mixes()
 
 
 func get_settings() -> AudioSettingsData:
@@ -172,7 +172,7 @@ func _ensure_players() -> void:
 	_kick_player = _create_player("KickPlayer", KICK_PATH, "kick", false)
 	_crowd_player = _create_player("CrowdPlayer", CROWD_PATH, "crowd", true)
 	_cheer_player = _create_player("CheerPlayer", CHEER_PATH, "cheer", false)
-	_apply_crowd_mix()
+	_apply_all_mixes()
 
 
 func _create_player(
@@ -204,6 +204,19 @@ func _play_cue(cue_key: String, player: AudioStreamPlayer, base_db: float) -> vo
 		return
 	player.volume_db = _effective_db(base_db)
 	player.play()
+
+
+func _apply_all_mixes() -> void:
+	_apply_crowd_mix()
+	_apply_cue_mix(_whistle_player, WHISTLE_DB)
+	_apply_cue_mix(_kick_player, KICK_DB)
+	_apply_cue_mix(_cheer_player, CHEER_DB)
+
+
+func _apply_cue_mix(player: AudioStreamPlayer, base_db: float) -> void:
+	if not _players_ready or player == null or player.stream == null:
+		return
+	player.volume_db = _effective_db(base_db)
 
 
 func _apply_crowd_mix() -> void:
