@@ -156,6 +156,7 @@ func step_tick(delta_seconds: float, ai_ticked: bool) -> Array[MatchEventData]:
 					events.append(goal_event)
 	elif _state.phase == "throw_in" or _state.phase == "corner" or _state.phase == "goal_kick":
 		_stats_tracker.accumulate_minutes(_state, _config.tuning.half_duration_sec, delta_seconds)
+		_execute_pending_substitutions(events)
 		var taker_id: String = ""
 		if _state.set_piece != null:
 			taker_id = _state.set_piece.taker_player_id
@@ -168,7 +169,6 @@ func step_tick(delta_seconds: float, ai_ticked: bool) -> Array[MatchEventData]:
 			_state, _brains, _config, _flow.get_half_number(), delta_seconds, _rng
 		)
 		if restart_complete:
-			_execute_pending_substitutions(events)
 			var set_piece_event: MatchEventData = _flow.complete_set_piece(_state)
 			if set_piece_event != null:
 				events.append(set_piece_event)
@@ -605,6 +605,7 @@ func _execute_single_substitution(sub: SubstitutionCommand, events: Array[MatchE
 		if slot.player_id == sub.out_player_id:
 			slot.player_id = sub.in_player_id
 			break
+	setup.bench_player_ids.erase(sub.in_player_id)
 	for i: int in range(lineup.size()):
 		if lineup[i] == sub.out_player_id:
 			lineup[i] = sub.in_player_id
@@ -653,6 +654,7 @@ func _execute_single_substitution(sub: SubstitutionCommand, events: Array[MatchE
 	_stats_tracker.record_substitution(sub.in_player_id, in_match_player.team_id, _state)
 
 	var event: MatchEventData = MatchEventData.new()
+	event.event_id = _flow.allocate_event_id()
 	event.tick_index = _state.tick_index
 	event.half = _flow.get_half_number()
 	event.match_minute = int(

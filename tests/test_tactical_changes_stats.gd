@@ -615,3 +615,154 @@ func test_drawer_subs_same_frame_rows_and_fulltime_button_lock() -> void:
 		screen._drawer._queue_sub_button.disabled,
 		"Queue Substitution button must stay disabled at full_time after clicking players"
 	)
+
+
+func test_sub_removes_incoming_from_bench_allows_tactics_and_assigns_event_ids() -> void:
+	var registry: DataRegistry = _build_registry()
+	var config: MatchConfigData = _build_config(registry, 91, 10.0)
+	var runner: MatchRunner = add_child_autofree(MatchRunner.new())
+	var sub_events: Array[MatchEventData] = []
+	runner.event_emitted.connect(
+		func(ev: MatchEventData) -> void:
+			if ev.event_type == "substitution":
+				sub_events.append(ev)
+	)
+	runner.start_match(config)
+	var initial_setup: TacticalSetupData = runner.get_active_setup("home")
+	var out_id_1: String = initial_setup.slots[1].player_id
+	var in_id_1: String = initial_setup.bench_player_ids[0]
+	var out_id_2: String = initial_setup.slots[2].player_id
+	var in_id_2: String = initial_setup.bench_player_ids[1]
+
+	var cmd_1: SubstitutionCommand = SubstitutionCommand.new()
+	cmd_1.team_id = "home"
+	cmd_1.out_player_id = out_id_1
+	cmd_1.in_player_id = in_id_1
+	var cmd_2: SubstitutionCommand = SubstitutionCommand.new()
+	cmd_2.team_id = "home"
+	cmd_2.out_player_id = out_id_2
+	cmd_2.in_player_id = in_id_2
+	assert_true(runner.queue_substitution(cmd_1).is_empty())
+	assert_true(runner.queue_substitution(cmd_2).is_empty())
+
+	for _tick: int in range(360):
+		runner.step_tick()
+		if runner.get_match_state().phase == "half_time":
+			break
+	assert_eq(sub_events.size(), 2)
+	assert_gt(sub_events[0].event_id, 0)
+	assert_gt(sub_events[1].event_id, sub_events[0].event_id)
+
+	var active_after: TacticalSetupData = runner.get_active_setup("home")
+	assert_false(active_after.bench_player_ids.has(in_id_1))
+	assert_false(active_after.bench_player_ids.has(out_id_1))
+	assert_false(active_after.bench_player_ids.has(in_id_2))
+	assert_false(active_after.bench_player_ids.has(out_id_2))
+
+	var tac_cmd: TacticalChangeCommand = TacticalChangeCommand.new()
+	tac_cmd.team_id = "home"
+	tac_cmd.new_setup = active_after.clone()
+	tac_cmd.new_setup.mentality = 4
+	assert_true(runner.apply_tactical_change(tac_cmd).is_empty())
+	assert_eq(runner.get_active_setup("home").mentality, 4)
+
+
+func test_sub_during_set_piece_setup_runs_before_restart_completes() -> void:
+	var registry: DataRegistry = _build_registry()
+	var config: MatchConfigData = _build_config(registry, 102, 90.0)
+	var runner: MatchRunner = add_child_autofree(MatchRunner.new())
+	runner.start_match(config)
+	var engine: MatchEngine = runner._engine
+	var state: MatchStateData = runner.get_match_state()
+	var setup: TacticalSetupData = runner.get_active_setup("home")
+	var old_taker: String = setup.slots[1].player_id
+	var new_taker: String = setup.bench_player_ids[0]
+
+	state.phase = "throw_in"
+	state.set_piece.active = true
+	state.set_piece.restart_type = "throw_in"
+	state.set_piece.team_id = config.home_club_id
+	state.set_piece.taker_player_id = old_taker
+	state.set_piece.spot_pos = Vector2(0.0, 40.0)
+	state.set_piece.substate = "ready"
+	state.set_piece.setup_elapsed_sec = config.tuning.set_piece_setup_timeout_sec
+	state.set_piece.ready_elapsed_sec = config.tuning.set_piece_ready_delay_sec
+
+	var sub: SubstitutionCommand = SubstitutionCommand.new()
+	sub.team_id = "home"
+	sub.out_player_id = old_taker
+	sub.in_player_id = new_taker
+	assert_true(runner.queue_substitution(sub).is_empty())
+
+	var events: Array[MatchEventData] = engine.step_tick(1.0 / 30.0, false)
+	var sub_idx: int = -1
+	var restart_idx: int = -1
+	var restart_event: MatchEventData = null
+	for i: int in range(events.size()):
+		if events[i].event_type == "substitution":
+			sub_idx = i
+		elif events[i].event_type == "throw_in":
+			restart_idx = i
+			restart_event = events[i]
+	assert_ne(sub_idx, -1)
+	assert_ne(restart_idx, -1)
+	assert_lt(sub_idx, restart_idx)
+	assert_eq(restart_event.primary_player_id, new_taker)
+
+
+func test_non_session_restarts_reset_state_and_close_drawer() -> void:
+	var screen: MatchScreen = TEST_MATCH_SCREEN_SCENE.instantiate() as MatchScreen
+	add_child_autofree(screen)
+	await get_tree().process_frame
+
+	var corner_ev: MatchEventData = MatchEventData.new()
+	corner_ev.event_type = "corner"
+	corner_ev.team_id = screen._config.home_club_id
+	screen._on_event_emitted(corner_ev)
+	screen._used_home_bench_ids["used_test"] = true
+	screen._save_report_button.disabled = true
+	screen._open_drawer("tactics")
+	assert_true(screen._drawer.visible)
+
+	screen._on_restart_pressed()
+	assert_false(screen._drawer.visible)
+	assert_true(screen._set_piece_counts.is_empty())
+	assert_true(screen._used_home_bench_ids.is_empty())
+	await get_tree().process_frame
+	assert_false(screen._save_report_button.disabled)
+
+	screen._on_event_emitted(corner_ev)
+	screen._used_home_bench_ids["used_test"] = true
+	screen._open_drawer("stats")
+	screen._on_swap_club_pressed()
+	assert_false(screen._drawer.visible)
+	assert_true(screen._set_piece_counts.is_empty())
+	assert_true(screen._used_home_bench_ids.is_empty())
+	await get_tree().process_frame
+
+
+func test_drawer_selection_highlights_redraw_with_set_variant() -> void:
+	var screen: MatchScreen = TEST_MATCH_SCREEN_SCENE.instantiate() as MatchScreen
+	add_child_autofree(screen)
+	await get_tree().process_frame
+
+	screen._open_drawer("tactics")
+	var tactics_tab: ActionButton = screen._drawer._tab_buttons["tactics"]
+	var subs_tab: ActionButton = screen._drawer._tab_buttons["subs"]
+	var tactics_style_before: StyleBoxFlat = (
+		tactics_tab.get_theme_stylebox("normal") as StyleBoxFlat
+	)
+	screen._drawer.open_tab("subs")
+	var tactics_style_after: StyleBoxFlat = tactics_tab.get_theme_stylebox("normal") as StyleBoxFlat
+	var subs_style_after: StyleBoxFlat = subs_tab.get_theme_stylebox("normal") as StyleBoxFlat
+	assert_ne(tactics_style_before.bg_color, tactics_style_after.bg_color)
+	assert_eq(subs_style_after.bg_color, subs_tab.accent_color)
+
+	screen._drawer.open_tab("tactics")
+	var pills: Array = screen._drawer._slider_pills["mentality"]
+	var new_val: int = 1 if screen._drawer._draft_setup.mentality != 1 else 5
+	(pills[new_val - 1] as ActionButton).pressed.emit()
+	var selected_style: StyleBoxFlat = (
+		(pills[new_val - 1] as ActionButton).get_theme_stylebox("normal") as StyleBoxFlat
+	)
+	assert_eq(selected_style.bg_color, (pills[new_val - 1] as ActionButton).accent_color)

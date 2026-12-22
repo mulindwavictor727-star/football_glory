@@ -224,7 +224,7 @@ func _append_team_players(
 			match_player.player_id = source_player.id
 			match_player.team_id = team_id
 			match_player.shirt_number = source_player.shirt_number
-			match_player.role_group = _role_group(tactical_slot.position_code)
+			match_player.role_group = PlayerSteer.role_group_for_code(tactical_slot.position_code)
 			match_player.stamina = (
 				float(source_player.outfield_attrs.stamina)
 				if match_player.role_group != "GK"
@@ -312,16 +312,6 @@ func _precedes(first: PlayerMatchData, second: PlayerMatchData, config: MatchCon
 		first_index < second_index
 		or (first_index == second_index and first.player_id < second.player_id)
 	)
-
-
-func _role_group(position_code: String) -> String:
-	if position_code == "GK":
-		return "GK"
-	if position_code in ["CB", "FB", "DEF"]:
-		return "DEF"
-	if position_code in ["ST", "CF", "FWD"]:
-		return "FWD"
-	return "MID"
 
 
 func _separation_vector(

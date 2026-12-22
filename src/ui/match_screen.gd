@@ -506,13 +506,10 @@ func _start_match(seed: int) -> void:
 		return
 	var home_index: int = _club_index(clubs)
 	var away_index: int = (home_index + 1) % clubs.size()
-	_config = _build_config(clubs[home_index], clubs[away_index], seed)
-	if _config == null:
+	var config: MatchConfigData = _build_config(clubs[home_index], clubs[away_index], seed)
+	if config == null:
 		return
-	_seed_input.text = str(seed)
-	_match_runner.start_match(_config)
-	_set_session_controls_visible()
-	_set_speed_index(1)
+	_launch_config(config)
 
 
 func _start_session_match(seed: int) -> void:
@@ -608,10 +605,9 @@ func _on_swap_club_pressed() -> void:
 	var home_index: int = _club_index(clubs)
 	var new_home: ClubData = clubs[(home_index + 1) % clubs.size()]
 	var new_away: ClubData = clubs[home_index]
-	_config = _build_config(new_home, new_away, _config.master_seed)
-	if _config != null:
-		_match_runner.start_match(_config)
-		_set_speed_index(_current_speed_index)
+	var new_config: MatchConfigData = _build_config(new_home, new_away, _config.master_seed)
+	if new_config != null:
+		_launch_config(new_config)
 
 
 func _on_restart_pressed() -> void:

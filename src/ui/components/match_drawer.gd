@@ -406,10 +406,12 @@ func _refresh_tab_visibility() -> void:
 	for tab_name: String in TAB_NAMES:
 		var btn: ActionButton = _tab_buttons.get(tab_name)
 		if btn != null:
-			btn.variant = (
-				ActionButton.Variant.PRIMARY
-				if tab_name == _active_tab
-				else ActionButton.Variant.SECONDARY
+			btn.set_variant(
+				(
+					ActionButton.Variant.PRIMARY
+					if tab_name == _active_tab
+					else ActionButton.Variant.SECONDARY
+				)
 			)
 		var container: Control = _tab_containers.get(tab_name)
 		if container != null:
@@ -439,10 +441,12 @@ func _refresh_tactics_controls() -> void:
 		var pills: Array = _slider_pills.get(field, [])
 		for i: int in range(pills.size()):
 			var pill: ActionButton = pills[i]
-			pill.variant = (
-				ActionButton.Variant.PRIMARY
-				if (i + 1) == current_val
-				else ActionButton.Variant.SECONDARY
+			pill.set_variant(
+				(
+					ActionButton.Variant.PRIMARY
+					if (i + 1) == current_val
+					else ActionButton.Variant.SECONDARY
+				)
 			)
 	_refresh_inspector()
 
@@ -698,10 +702,12 @@ func _highlight_selected_button(container: VBoxContainer, selected_id: String) -
 	for child: Node in container.get_children():
 		if child is ActionButton:
 			var btn: ActionButton = child
-			btn.variant = (
-				ActionButton.Variant.PRIMARY
-				if str(btn.get_meta("player_id", "")) == selected_id
-				else ActionButton.Variant.GHOST
+			btn.set_variant(
+				(
+					ActionButton.Variant.PRIMARY
+					if str(btn.get_meta("player_id", "")) == selected_id
+					else ActionButton.Variant.GHOST
+				)
 			)
 
 
