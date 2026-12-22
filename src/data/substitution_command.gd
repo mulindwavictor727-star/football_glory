@@ -11,7 +11,8 @@ func validate(
 	setup: TacticalSetupData,
 	tuning: MatchTuningData,
 	active_lineup: Array[String] = [],
-	substitution_history: Array[SubstitutionCommand] = []
+	substitution_history: Array[SubstitutionCommand] = [],
+	pending_subs: Array[SubstitutionCommand] = []
 ) -> Array[String]:
 	var errors: Array[String] = []
 	if state == null:
@@ -27,13 +28,28 @@ func validate(
 		errors.append("substitution team id must be home or away")
 		return errors
 	var subs_used: int = state.subs_used_home if team_id == "home" else state.subs_used_away
-	if subs_used >= tuning.max_substitutions:
+	var pending_count: int = 0
+	var pending_out: Dictionary = {}
+	var pending_in: Dictionary = {}
+	for pending: SubstitutionCommand in pending_subs:
+		if pending == null or pending.team_id != team_id:
+			continue
+		pending_count += 1
+		if not pending.out_player_id.is_empty():
+			pending_out[pending.out_player_id] = true
+		if not pending.in_player_id.is_empty():
+			pending_in[pending.in_player_id] = true
+	if subs_used + pending_count >= tuning.max_substitutions:
 		errors.append("maximum substitutions reached")
 	if out_player_id.is_empty() or in_player_id.is_empty():
 		errors.append("substitution player ids are required")
 		return errors
 	if out_player_id == in_player_id:
 		errors.append("substitution player ids must differ")
+	if pending_out.has(out_player_id):
+		errors.append("substitution out player already has a pending substitution")
+	if pending_in.has(in_player_id):
+		errors.append("substitution in player already has a pending substitution")
 
 	var on_pitch: Dictionary = {}
 	if active_lineup.is_empty():

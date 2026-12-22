@@ -7,6 +7,7 @@ extends Node
 signal tick_completed(tick_index: int, ai_ticked: bool)
 signal state_updated(state: MatchStateData)
 signal event_emitted(event: MatchEventData)
+signal match_report_ready(report: MatchReportData)
 
 const SIM_HZ: float = 30.0
 const FIXED_DT: float = 1.0 / SIM_HZ
@@ -21,6 +22,7 @@ var _elapsed_sim_time: float = 0.0
 var _accumulator: float = 0.0
 var _speed_multiplier: float = 1.0
 var _initialized: bool = false
+var _report_emitted: bool = false
 
 
 func initialize(seed_value: int = 1) -> void:
@@ -32,6 +34,7 @@ func initialize(seed_value: int = 1) -> void:
 	_accumulator = 0.0
 	_speed_multiplier = 1.0
 	_initialized = true
+	_report_emitted = false
 
 
 func start_match(config: MatchConfigData) -> void:
@@ -49,12 +52,51 @@ func resume_from_halftime() -> bool:
 		return false
 	var resumed: bool = _engine.resume_from_halftime()
 	if resumed:
+		for event: MatchEventData in _engine.consume_halftime_sub_events():
+			event_emitted.emit(event)
 		state_updated.emit(_engine.get_state())
 	return resumed
 
 
 func get_match_state() -> MatchStateData:
 	return _engine.get_state() if _engine != null else null
+
+
+func apply_tactical_change(
+	command: TacticalChangeCommand, formation: FormationData = null
+) -> Array[String]:
+	if _engine == null:
+		return ["match has not started"]
+	var errors: Array[String] = _engine.apply_tactical_change(command, formation)
+	if errors.is_empty():
+		state_updated.emit(_engine.get_state())
+	return errors
+
+
+func queue_substitution(command: SubstitutionCommand) -> Array[String]:
+	if _engine == null:
+		return ["match has not started"]
+	var errors: Array[String] = _engine.queue_substitution(command)
+	if errors.is_empty():
+		state_updated.emit(_engine.get_state())
+	return errors
+
+
+func cancel_pending_substitution(team_id: String, out_player_id: String) -> bool:
+	if _engine == null:
+		return false
+	var cancelled: bool = _engine.cancel_pending_substitution(team_id, out_player_id)
+	if cancelled:
+		state_updated.emit(_engine.get_state())
+	return cancelled
+
+
+func get_active_setup(team_id: String) -> TacticalSetupData:
+	return _engine.get_active_setup(team_id) if _engine != null else null
+
+
+func build_match_report() -> MatchReportData:
+	return _engine.build_match_report() if _engine != null else MatchReportData.new()
 
 
 func set_speed_multiplier(multiplier: float) -> void:
@@ -94,7 +136,11 @@ func step_tick(fixed_dt: float = FIXED_DT) -> void:
 		var events: Array[MatchEventData] = _engine.step_tick(fixed_dt, ai_ticked)
 		for event: MatchEventData in events:
 			event_emitted.emit(event)
-		state_updated.emit(_engine.get_state())
+		var state: MatchStateData = _engine.get_state()
+		state_updated.emit(state)
+		if state != null and state.phase == "full_time" and not _report_emitted:
+			_report_emitted = true
+			match_report_ready.emit(_engine.build_match_report())
 	tick_completed.emit(_tick_count, ai_ticked)
 
 

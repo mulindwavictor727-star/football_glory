@@ -312,3 +312,80 @@ func test_save_repository_skips_damaged_scalar_and_point_fields() -> void:
 	var reports: LoadResultData = repository.list_match_reports()
 	assert_eq(reports.items.size(), 0)
 	assert_false(reports.warnings.is_empty())
+
+
+# covers: AC-5, AC-6
+func test_list_match_reports_rejects_non_numeric_player_rating_fields() -> void:
+	var root: String = "user://test_report_bad_summary_%d" % Time.get_ticks_usec()
+	var repository: SaveRepository = SaveRepository.new()
+	repository.init(root)
+
+	for bad_field: String in ["passes_attempted", "shots_on_target", "saves", "minutes_played"]:
+		var summary: Dictionary = {"player_id": "p1", "team_id": "harbor_fc"}
+		summary[bad_field] = "invalid"
+		var report_path: String = root.path_join("reports").path_join("bad_%s.json" % bad_field)
+		var file: FileAccess = FileAccess.open(report_path, FileAccess.WRITE)
+		(
+			file
+			. store_string(
+				(
+					JSON
+					. stringify(
+						{
+							"schema_version": 1,
+							"match_id": "bad_%s" % bad_field,
+							"home_stats": {},
+							"away_stats": {},
+							"player_ratings": [summary],
+							"key_events": [],
+						}
+					)
+				)
+			)
+		)
+		file.close()
+
+	var loaded: LoadResultData = repository.list_match_reports()
+	assert_eq(loaded.items.size(), 0)
+	assert_eq(loaded.warnings.size(), 4)
+
+
+# covers: AC-5, AC-6
+func test_list_match_reports_accepts_legacy_report_missing_new_summary_fields() -> void:
+	var root: String = "user://test_report_legacy_summary_%d" % Time.get_ticks_usec()
+	var repository: SaveRepository = SaveRepository.new()
+	repository.init(root)
+
+	var report_path: String = root.path_join("reports").path_join("legacy_match.json")
+	var file: FileAccess = FileAccess.open(report_path, FileAccess.WRITE)
+	(
+		file
+		. store_string(
+			(
+				JSON
+				. stringify(
+					{
+						"schema_version": 1,
+						"match_id": "legacy_match",
+						"home_stats": {},
+						"away_stats": {},
+						"player_ratings":
+						[{"player_id": "harbor_1", "team_id": "harbor_fc", "rating": 7.2}],
+						"key_events": [],
+					}
+				)
+			)
+		)
+	)
+	file.close()
+
+	var loaded: LoadResultData = repository.list_match_reports()
+	assert_eq(loaded.items.size(), 1)
+	assert_true(loaded.warnings.is_empty())
+	var report: MatchReportData = loaded.items[0] as MatchReportData
+	assert_eq(report.player_ratings.size(), 1)
+	var summary: PlayerMatchSummaryData = report.player_ratings[0]
+	assert_eq(summary.passes_attempted, 0)
+	assert_eq(summary.shots_on_target, 0)
+	assert_eq(summary.saves, 0)
+	assert_almost_eq(summary.minutes_played, 0.0, 0.0001)

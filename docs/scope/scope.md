@@ -20,7 +20,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 7 | Team tactics and collective coordination | Slice 2 | done |
 | 8 | Essential set piece restarts | Slice 2 | done |
 | 9 | Squad selection and tactics screen | Slice 3 | done |
-| 10 | Tactical changes and match stats | Slice 3 | planned |
+| 10 | Tactical changes and match stats | Slice 3 | in-progress |
 | 11 | AI debug overlay and diagnostic logs | Slice 4 | planned |
 | 12 | Match audio and highlight replays | Slice 4 | planned |
 | 13 | Multi language localization | Slice 4 | planned |
@@ -157,10 +157,21 @@ spec [0008](../specs/0008-squad-selection-tactics-screen/index.md) · code in `s
 - [x] Review it (fresh model): `/check review squad selection and tactics screen`
 - [x] Document it: `/document squad selection and tactics screen`
 
-### 10. Tactical changes and match stats · needs a decision
+### 10. Tactical changes and match stats · in-progress
 Support tactical adjustments and substitutions during a match and at half time, alongside live and full time match statistics and player performance ratings.
 **Done when:** substitutions and tactical changes take effect cleanly in the live simulation, and full time displays accurate team stats and per player ratings.
-- [ ] Design it (spec): `/architect tactical changes and match stats`
+spec [0009](../specs/0009-tactical-changes-match-stats/index.md) · code in `src/data/`, `data/tuning/match_tuning.json`, `src/sim/`, `src/ui/`, `tests/test_tactical_changes_stats.gd`
+- [x] Design it (spec): `/architect tactical changes and match stats`
+- [x] Build it: `/develop tactical changes and match stats`
+  - [x] Extend `PlayerMatchSummaryData`, `MatchStateData`, `MatchTuningData`, and `SubstitutionCommand` (`AC-2`, `AC-4`, `AC-5`, `AC-6`)
+  - [x] Live `active_setup`, stoppage substitution queue, `full_time` drop cleanup, and `MatchRunner` command APIs (`AC-2`, `AC-3`)
+  - [x] `MatchStatsTracker` live stats, ratings, `MatchReportData` signal, and Away AI fatigue substitutions (`AC-4`, `AC-5`, `AC-6`)
+  - [x] Slide over `[Tactics | Subs | Stats]` drawer in `MatchScreen`, Full Time ratings table, and guarded **Save Report** (`AC-1`, `AC-6`)
+  - [x] GUT test suite (`tests/test_tactical_changes_stats.gd`), lint, format, and headless boot verification (`AC-7`)
+- [x] Verify it: `/check verify tactical changes and match stats`
+- [x] Test it: `/test tactical changes and match stats`
+- [x] Review it (fresh model): `/check review tactical changes and match stats`
+- [x] Document it: `/document tactical changes and match stats`
 
 ## Slice 4: Inspection, presentation, and localization
 

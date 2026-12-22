@@ -22,10 +22,15 @@ const SHOOT_PRESSURE_ERROR_SCALE: float = 0.5
 
 var _duel_resolver: DuelResolver = DuelResolver.new()
 var _brains: Dictionary = {}
+var _stats_tracker: MatchStatsTracker = null
 
 
 func set_brains(brains: Dictionary) -> void:
 	_brains = brains
+
+
+func set_stats_tracker(stats_tracker: MatchStatsTracker) -> void:
+	_stats_tracker = stats_tracker
 
 
 func apply_decision(
@@ -119,8 +124,11 @@ func _execute_kick(
 	var stats: TeamMatchStatsData = _team_stats(player.team_id, state, config)
 	if kind == "shoot":
 		stats.shots += 1
-		if _shot_on_target(kick_dir, player.position, config):
+		var on_target: bool = _shot_on_target(kick_dir, player.position, config)
+		if on_target:
 			stats.shots_on_target += 1
+		if _stats_tracker != null:
+			_stats_tracker.record_shot(player.player_id, on_target)
 	else:
 		if kind == "pass" or kind == "distribute_short":
 			stats.passes += 1
@@ -129,8 +137,11 @@ func _execute_kick(
 					stats.passes_long += 1
 				else:
 					stats.passes_short += 1
+			if _stats_tracker != null:
+				_stats_tracker.record_pass_attempt(player.player_id)
 			state.ext["pending_pass"] = {
 				"team_id": player.team_id,
+				"passer_id": player.player_id,
 				"target_id": brain.pass_target_id,
 				"expiry_tick": state.tick_index + PASS_FLIGHT_TICKS,
 			}
@@ -264,6 +275,8 @@ func _try_tackle(
 	player.state = "tackle"
 	var stats: TeamMatchStatsData = _team_stats(player.team_id, state, config)
 	stats.tackles += 1
+	if _stats_tracker != null:
+		_stats_tracker.record_tackle(player.player_id)
 	var carrier_brain: PlayerBrainState = _brains.get(carrier.player_id)
 	if carrier_brain != null:
 		carrier_brain.stagger_ticks = config.tuning.stagger_cooldown_ticks

@@ -17,3 +17,5 @@ var away_stats: TeamMatchStatsData = null
 var ext: Dictionary = {}
 var half_number: int = 1
 var set_piece: SetPieceStateData = null
+var pending_subs: Array[SubstitutionCommand] = []
+var player_summaries: Array[PlayerMatchSummaryData] = []

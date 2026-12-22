@@ -31,6 +31,21 @@ const RECOVERY_ATTR_PER_POINT: float = 0.003
 var _attr_cache: Dictionary = {}
 
 
+func register_player_attrs(source_player: PlayerData) -> void:
+	if source_player != null and not source_player.id.is_empty():
+		_attr_cache[source_player.id] = source_player.outfield_attrs
+
+
+static func role_group_for_code(position_code: String) -> String:
+	if position_code == "GK":
+		return "GK"
+	if position_code in ["CB", "FB", "DEF"]:
+		return "DEF"
+	if position_code in ["ST", "CF", "FWD"]:
+		return "FWD"
+	return "MID"
+
+
 func create_players(config: MatchConfigData, half_number: int = 1) -> Array[PlayerMatchData]:
 	var players: Array[PlayerMatchData] = []
 	_attr_cache.clear()

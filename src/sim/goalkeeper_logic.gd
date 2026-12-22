@@ -4,6 +4,10 @@ extends RefCounted
 var _target_positions: Dictionary = {}
 
 
+func clear_target(player_id: String) -> void:
+	_target_positions.erase(player_id)
+
+
 func update_targets(
 	players: Array[PlayerMatchData],
 	ball: BallSnapshotData,

@@ -309,22 +309,40 @@ func _validate_tactic_slot_dict(slot: Dictionary) -> bool:
 
 
 func _validate_report_dict(data: Dictionary) -> bool:
+	var valid: bool = true
 	if data.has("ext") and not data["ext"] is Dictionary:
-		return false
+		valid = false
 	for stats_key: String in ["home_stats", "away_stats"]:
 		if not data.get(stats_key, {}) is Dictionary:
-			return false
+			valid = false
 	for list_key: String in ["player_ratings", "key_events"]:
+		if not valid:
+			break
 		var list_variant: Variant = data.get(list_key, [])
 		if not list_variant is Array:
-			return false
+			valid = false
+			break
 		for item: Variant in list_variant:
 			if not item is Dictionary:
-				return false
-			if list_key == "key_events":
-				var event_dict: Dictionary = item
-				if not _validate_match_event_dict(event_dict):
-					return false
+				valid = false
+				break
+			var item_dict: Dictionary = item
+			if list_key == "player_ratings" and not _validate_player_rating_dict(item_dict):
+				valid = false
+				break
+			if list_key == "key_events" and not _validate_match_event_dict(item_dict):
+				valid = false
+				break
+	return valid
+
+
+func _validate_player_rating_dict(summary_dict: Dictionary) -> bool:
+	for num_key: String in ["passes_attempted", "shots_on_target", "saves", "minutes_played"]:
+		if (
+			summary_dict.has(num_key)
+			and not (summary_dict[num_key] is int or summary_dict[num_key] is float)
+		):
+			return false
 	return true
 
 
