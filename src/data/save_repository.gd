@@ -230,6 +230,77 @@ func _validate_audio_settings_dict(data: Dictionary, path: String) -> bool:
 	return true
 
 
+func has_locale_settings() -> bool:
+	var directory_path: String = root_dir.path_join("settings")
+	_recover_interrupted_saves(directory_path)
+	var path: String = directory_path.path_join("locale_settings.json")
+	return FileAccess.file_exists(path)
+
+
+func save_locale_settings(settings: LocaleSettingsData) -> SaveResultData:
+	var result: SaveResultData = SaveResultData.new()
+	if settings == null:
+		result.errors.append("locale settings are required")
+		return result
+	if settings.schema_version != LocaleSettingsData.SCHEMA_VERSION:
+		result.errors.append("unsupported locale settings schema")
+		return result
+	if not LocaleSettingsData.SUPPORTED_LOCALES.has(settings.locale):
+		result.errors.append("unsupported locale code")
+		return result
+	if not ensure_directory("settings"):
+		result.errors.append("failed to create settings directory")
+		return result
+	var path: String = root_dir.path_join("settings").path_join("locale_settings.json")
+	var content: String = JSON.stringify(settings.to_dict(), "\t")
+	if _atomic_write(path, content):
+		result.ok = true
+		result.saved_path = path
+	else:
+		result.errors.append("failed to save locale settings")
+	return result
+
+
+func load_locale_settings() -> LocaleSettingsData:
+	var directory_path: String = root_dir.path_join("settings")
+	_recover_interrupted_saves(directory_path)
+	var path: String = directory_path.path_join("locale_settings.json")
+	if not FileAccess.file_exists(path):
+		return null
+	var content: String = FileAccess.get_file_as_string(path)
+	if content.is_empty():
+		push_warning("Skipped empty locale settings file: %s" % path)
+		return LocaleSettingsData.new()
+	var parser: JSON = JSON.new()
+	if parser.parse(content) != OK or not parser.data is Dictionary:
+		push_warning("Skipped corrupt locale settings file: %s" % path)
+		return LocaleSettingsData.new()
+	var data: Dictionary = parser.data
+	if not _validate_locale_settings_dict(data, path):
+		return LocaleSettingsData.new()
+	return LocaleSettingsData.new().from_dict(data)
+
+
+func _validate_locale_settings_dict(data: Dictionary, path: String) -> bool:
+	var valid_schema: bool = (
+		data.has("schema_version")
+		and (data["schema_version"] is int or data["schema_version"] is float)
+		and int(data["schema_version"]) == LocaleSettingsData.SCHEMA_VERSION
+		and float(data["schema_version"]) == float(LocaleSettingsData.SCHEMA_VERSION)
+	)
+	if not valid_schema:
+		push_warning("Skipped incompatible locale settings file: %s" % path)
+		return false
+	if not data.has("locale") or not data["locale"] is String:
+		push_warning("Skipped invalid locale settings code in: %s" % path)
+		return false
+	var locale_code: String = data["locale"]
+	if not LocaleSettingsData.SUPPORTED_LOCALES.has(locale_code):
+		push_warning("Skipped unsupported locale settings code in: %s" % path)
+		return false
+	return true
+
+
 func save_diagnostic_log(match_id: String, jsonl_text: String) -> SaveResultData:
 	var result: SaveResultData = SaveResultData.new()
 	if not _valid_slug(match_id):

@@ -7,7 +7,16 @@ var active_club_index: int = 0
 
 var _shell: ResponsiveShell
 var _gallery_content: VBoxContainer
+var _title_label: Label
+var _intro_label: Label
 var _club_label: Label
+var _neutral_button: ActionButton
+var _managed_button: ActionButton
+var _browse_button: ActionButton
+var _primary_button: ActionButton
+var _secondary_button: ActionButton
+var _ghost_button: ActionButton
+var _danger_button: ActionButton
 var _theme_preview: PanelCard
 var _ui_theme_script: GDScript
 
@@ -18,8 +27,49 @@ func _ready() -> void:
 	_load_clubs()
 	_apply_theme()
 	_build_gallery()
+	retranslate()
 	theme_context.palette_changed.connect(_on_palette_changed)
 	_on_palette_changed(theme_context.resolve_palette())
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		retranslate()
+
+
+func retranslate() -> void:
+	if _shell != null:
+		(
+			_shell
+			. set_nav_items(
+				[
+					{"id": "overview", "label": LocaleManager.translate("ui.gallery.nav_overview")},
+					{"id": "theme", "label": LocaleManager.translate("ui.gallery.nav_theme")},
+					{"id": "tokens", "label": LocaleManager.translate("ui.gallery.nav_tokens")},
+					{"id": "player", "label": LocaleManager.translate("ui.gallery.nav_player")},
+				]
+			)
+		)
+		_shell.set_active_route("theme")
+	if _title_label != null:
+		_title_label.text = LocaleManager.translate("ui.gallery.title")
+	if _intro_label != null:
+		_intro_label.text = LocaleManager.translate("ui.gallery.intro")
+	if _neutral_button != null:
+		_neutral_button.text = LocaleManager.translate("ui.gallery.neutral")
+	if _managed_button != null:
+		_managed_button.text = LocaleManager.translate("ui.gallery.managed_club")
+	if _browse_button != null:
+		_browse_button.text = LocaleManager.translate("ui.gallery.browse_next_club")
+	if _primary_button != null:
+		_primary_button.text = LocaleManager.translate("ui.gallery.primary")
+	if _secondary_button != null:
+		_secondary_button.text = LocaleManager.translate("ui.gallery.secondary")
+	if _ghost_button != null:
+		_ghost_button.text = LocaleManager.translate("ui.gallery.ghost")
+	if _danger_button != null:
+		_danger_button.text = LocaleManager.translate("ui.gallery.danger")
+	_refresh_club_label()
 
 
 func _apply_theme() -> void:
@@ -61,15 +111,17 @@ func _build_gallery() -> void:
 	_gallery_content.add_theme_constant_override("separation", UiTokens.SPACE_4)
 	_shell.get_content_container().add_child(_gallery_content)
 
-	var title: Label = Label.new()
-	title.text = "DESIGN GALLERY"
-	title.add_theme_font_size_override("font_size", UiTokens.FONT_2XL)
-	_gallery_content.add_child(title)
+	_title_label = Label.new()
+	_title_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_title_label.text = LocaleManager.translate("ui.gallery.title")
+	_title_label.add_theme_font_size_override("font_size", UiTokens.FONT_2XL)
+	_gallery_content.add_child(_title_label)
 
-	var intro: Label = Label.new()
-	intro.text = "Touchline foundation: tokens, club themes, shared components, and player states"
-	intro.add_theme_color_override("font_color", UiTokens.TEXT_MUTED)
-	_gallery_content.add_child(intro)
+	_intro_label = Label.new()
+	_intro_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_intro_label.text = LocaleManager.translate("ui.gallery.intro")
+	_intro_label.add_theme_color_override("font_color", UiTokens.TEXT_MUTED)
+	_gallery_content.add_child(_intro_label)
 
 	_add_theme_preview()
 	_add_component_preview()
@@ -86,27 +138,31 @@ func _add_theme_preview() -> void:
 	_theme_preview.add_child(row)
 
 	_club_label = Label.new()
-	_club_label.text = "Club theme"
+	_club_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_club_label.text = LocaleManager.translate("ui.gallery.club_theme")
 	_club_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(_club_label)
 
-	var neutral_button: ActionButton = ActionButton.new()
-	neutral_button.text = "Neutral"
-	neutral_button.variant = ActionButton.Variant.SECONDARY
-	neutral_button.pressed.connect(_set_neutral)
-	row.add_child(neutral_button)
+	_neutral_button = ActionButton.new()
+	_neutral_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_neutral_button.text = LocaleManager.translate("ui.gallery.neutral")
+	_neutral_button.variant = ActionButton.Variant.SECONDARY
+	_neutral_button.pressed.connect(_set_neutral)
+	row.add_child(_neutral_button)
 
-	var managed_button: ActionButton = ActionButton.new()
-	managed_button.text = "Managed club"
-	managed_button.variant = ActionButton.Variant.PRIMARY
-	managed_button.pressed.connect(_set_managed_club)
-	row.add_child(managed_button)
+	_managed_button = ActionButton.new()
+	_managed_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_managed_button.text = LocaleManager.translate("ui.gallery.managed_club")
+	_managed_button.variant = ActionButton.Variant.PRIMARY
+	_managed_button.pressed.connect(_set_managed_club)
+	row.add_child(_managed_button)
 
-	var browse_button: ActionButton = ActionButton.new()
-	browse_button.text = "Browse next club"
-	browse_button.variant = ActionButton.Variant.SECONDARY
-	browse_button.pressed.connect(_browse_next_club)
-	row.add_child(browse_button)
+	_browse_button = ActionButton.new()
+	_browse_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_browse_button.text = LocaleManager.translate("ui.gallery.browse_next_club")
+	_browse_button.variant = ActionButton.Variant.SECONDARY
+	_browse_button.pressed.connect(_browse_next_club)
+	row.add_child(_browse_button)
 	_refresh_club_label()
 
 
@@ -119,24 +175,28 @@ func _add_component_preview() -> void:
 	row.add_theme_constant_override("separation", UiTokens.SPACE_3)
 	panel.add_child(row)
 
-	var primary_button: ActionButton = ActionButton.new()
-	primary_button.text = "Primary"
-	row.add_child(primary_button)
+	_primary_button = ActionButton.new()
+	_primary_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_primary_button.text = LocaleManager.translate("ui.gallery.primary")
+	row.add_child(_primary_button)
 
-	var secondary_button: ActionButton = ActionButton.new()
-	secondary_button.text = "Secondary"
-	secondary_button.variant = ActionButton.Variant.SECONDARY
-	row.add_child(secondary_button)
+	_secondary_button = ActionButton.new()
+	_secondary_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_secondary_button.text = LocaleManager.translate("ui.gallery.secondary")
+	_secondary_button.variant = ActionButton.Variant.SECONDARY
+	row.add_child(_secondary_button)
 
-	var ghost_button: ActionButton = ActionButton.new()
-	ghost_button.text = "Ghost"
-	ghost_button.variant = ActionButton.Variant.GHOST
-	row.add_child(ghost_button)
+	_ghost_button = ActionButton.new()
+	_ghost_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_ghost_button.text = LocaleManager.translate("ui.gallery.ghost")
+	_ghost_button.variant = ActionButton.Variant.GHOST
+	row.add_child(_ghost_button)
 
-	var danger_button: ActionButton = ActionButton.new()
-	danger_button.text = "Danger"
-	danger_button.variant = ActionButton.Variant.DANGER
-	row.add_child(danger_button)
+	_danger_button = ActionButton.new()
+	_danger_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_danger_button.text = LocaleManager.translate("ui.gallery.danger")
+	_danger_button.variant = ActionButton.Variant.DANGER
+	row.add_child(_danger_button)
 
 	var role_badge: BadgePill = BadgePill.new()
 	role_badge.text = "MID"
@@ -202,15 +262,19 @@ func _browse_next_club() -> void:
 func _refresh_club_label() -> void:
 	if _club_label == null:
 		return
-	var name: String = "Neutral gold"
-	if theme_context.screen_scope == UiThemeContext.BROWSED_CLUB:
-		name = "Browsing: " + club_options[active_club_index].name
+	var text_value: String = LocaleManager.translate("ui.gallery.neutral_gold")
+	if theme_context.screen_scope == UiThemeContext.BROWSED_CLUB and not club_options.is_empty():
+		text_value = LocaleManager.translate(
+			"ui.gallery.browsing_prefix", {"name": club_options[active_club_index].name}
+		)
 	elif (
 		theme_context.screen_scope == UiThemeContext.MANAGED_CLUB
 		and theme_context.managed_club != null
 	):
-		name = "Managed: " + theme_context.managed_club.name
-	_club_label.text = name
+		text_value = LocaleManager.translate(
+			"ui.gallery.managed_prefix", {"name": theme_context.managed_club.name}
+		)
+	_club_label.text = text_value
 
 
 func _on_palette_changed(palette: ClubThemePalette) -> void:

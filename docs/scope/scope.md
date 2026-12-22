@@ -23,7 +23,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 10 | Tactical changes and match stats | Slice 3 | done |
 | 11 | AI debug overlay and diagnostic logs | Slice 4 | done |
 | 12 | Match audio and highlight replays | Slice 4 | done |
-| 13 | Multi language localization | Slice 4 | planned |
+| 13 | Multi language localization | Slice 4 | done |
 
 ## Foundations
 
@@ -204,10 +204,20 @@ spec [0011](../specs/0011-match-audio-and-highlight-replays/index.md) · code in
 - [x] Review it (fresh model): `/check review match audio and highlight replays`
 - [x] Document it: `/document match audio and highlight replays`
 
-### 13. Multi language localization · needs a decision
+### 13. Multi language localization · done
 Extract UI copy, tactical terms, and match commentary labels into a localization table with runtime language switching across management screens and match HUD.
 **Done when:** all user facing strings resolve through translation keys, switching locales updates active screens cleanly, and layout scaling handles longer strings without clipping.
-- [ ] Design it (spec): `/architect multi language localization`
+spec [0012](../specs/0012-multi-language-localization/index.md) · code in `src/data/locale_settings_data.gd`, `src/data/save_repository.gd`, `src/ui/locale_manager.gd`, `src/ui/main_coordinator.gd`, `src/ui/components/squad_tactics_view.gd`, `src/ui/squad_tactics_screen.gd`, `src/ui/components/match_drawer.gd`, `src/ui/match_screen.gd`, `src/ui/design_gallery.gd`, `data/locales/translations.csv`, `tests/test_localization.gd`
+- [x] Design it (spec): `/architect multi language localization`
+- [x] Build it: `/develop multi language localization`
+  - [x] `LocaleSettingsData`, `SaveRepository` locale persistence, and static `LocaleManager` with OS detection and fallback (`AC-1`, `AC-2`, `AC-5`)
+  - [x] UTF 8 `translations.csv`, Godot `--import` `.translation` files, and `project.godot` registration (`AC-3`, `AC-5`)
+  - [x] `MainCoordinator` bootstrap, `English` / `Español` switchers on `SquadTacticsView` and `MatchScreen`, and live `retranslate()` extraction of manager UI chrome (`AC-3`, `AC-4`, `AC-5`)
+  - [x] Spanish layout wrapping and `44px` narrow touch heights plus `tests/test_localization.gd` parity and boundary suite (`AC-6`, `AC-7`)
+- [x] Verify it: `/check verify multi language localization`
+- [x] Test it: `/test multi language localization`
+- [x] Review it (fresh model): `/check review multi language localization`
+- [x] Document it: `/document multi language localization`
 
 ## Deferred
 Out of scope for the current build pass, kept so the plan stays honest.
