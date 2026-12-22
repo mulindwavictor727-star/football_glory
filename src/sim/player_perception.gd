@@ -26,6 +26,10 @@ func build_frame(
 	var cone_cos: float = cos(deg_to_rad(tuning.vision_cone_half_deg))
 	var facing: Vector2 = _facing_direction(player, config, state)
 	var pitch_center: Vector2 = Vector2(tuning.pitch_width_m * 0.5, tuning.pitch_length_m * 0.5)
+	frame.facing_dir = facing
+	frame.vision_cone_half_deg = tuning.vision_cone_half_deg
+	frame.vision_range_m = vision_range
+	frame.awareness_radius_m = tuning.awareness_radius_m
 
 	_age_player_memories(brain, dt, tuning.memory_decay_sec)
 	brain.ball_memory_age_sec += dt

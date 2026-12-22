@@ -15,6 +15,9 @@ func init(root_directory: String = "user://") -> void:
 	root_dir = root_directory
 	ensure_directory("tactics")
 	ensure_directory("reports")
+	ensure_directory("logs")
+	ensure_directory("settings")
+	_recover_interrupted_saves(root_dir.path_join("settings"))
 	_refresh_built_in_tactic_ids()
 
 
@@ -155,6 +158,95 @@ func save_match_report(report: MatchReportData) -> SaveResultData:
 		result.saved_path = path
 	else:
 		result.errors.append("failed to save match report")
+	return result
+
+
+func save_audio_settings(settings: AudioSettingsData) -> SaveResultData:
+	var result: SaveResultData = SaveResultData.new()
+	if settings == null:
+		result.errors.append("audio settings are required")
+		return result
+	if settings.schema_version != AudioSettingsData.SCHEMA_VERSION:
+		result.errors.append("unsupported audio settings schema")
+		return result
+	if not is_finite(settings.master_volume):
+		result.errors.append("audio master volume must be finite")
+		return result
+	if settings.master_volume < 0.0 or settings.master_volume > 1.0:
+		result.errors.append("audio master volume must be between 0.0 and 1.0")
+		return result
+	if not ensure_directory("settings"):
+		result.errors.append("failed to create settings directory")
+		return result
+	var path: String = root_dir.path_join("settings").path_join("audio_settings.json")
+	var content: String = JSON.stringify(settings.to_dict(), "\t")
+	if _atomic_write(path, content):
+		result.ok = true
+		result.saved_path = path
+	else:
+		result.errors.append("failed to save audio settings")
+	return result
+
+
+func load_audio_settings() -> AudioSettingsData:
+	var result: AudioSettingsData = AudioSettingsData.new()
+	var directory_path: String = root_dir.path_join("settings")
+	_recover_interrupted_saves(directory_path)
+	var path: String = directory_path.path_join("audio_settings.json")
+	if not FileAccess.file_exists(path):
+		return result
+	var content: String = FileAccess.get_file_as_string(path)
+	if content.is_empty():
+		push_warning("Skipped empty audio settings file: %s" % path)
+		return result
+	var parser: JSON = JSON.new()
+	if parser.parse(content) != OK or not parser.data is Dictionary:
+		push_warning("Skipped corrupt audio settings file: %s" % path)
+		return result
+	var data: Dictionary = parser.data
+	if _validate_audio_settings_dict(data, path):
+		result = AudioSettingsData.new().from_dict(data)
+	return result
+
+
+func _validate_audio_settings_dict(data: Dictionary, path: String) -> bool:
+	var valid_schema: bool = (
+		data.has("schema_version")
+		and (data["schema_version"] is int or data["schema_version"] is float)
+		and int(data["schema_version"]) == AudioSettingsData.SCHEMA_VERSION
+		and float(data["schema_version"]) == float(AudioSettingsData.SCHEMA_VERSION)
+	)
+	if not valid_schema:
+		push_warning("Skipped incompatible audio settings file: %s" % path)
+		return false
+	if data.has("master_volume"):
+		var vol_variant: Variant = data["master_volume"]
+		if not (vol_variant is int or vol_variant is float) or not is_finite(float(vol_variant)):
+			push_warning("Skipped invalid audio settings volume in: %s" % path)
+			return false
+	if data.has("muted") and not data["muted"] is bool:
+		push_warning("Skipped invalid audio settings mute flag in: %s" % path)
+		return false
+	return true
+
+
+func save_diagnostic_log(match_id: String, jsonl_text: String) -> SaveResultData:
+	var result: SaveResultData = SaveResultData.new()
+	if not _valid_slug(match_id):
+		result.errors.append("invalid diagnostic log match id")
+		return result
+	if jsonl_text.is_empty():
+		result.errors.append("diagnostic log content is empty")
+		return result
+	if not ensure_directory("logs"):
+		result.errors.append("failed to create logs directory")
+		return result
+	var path: String = root_dir.path_join("logs").path_join(match_id + ".jsonl")
+	if _atomic_write(path, jsonl_text):
+		result.ok = true
+		result.saved_path = path
+	else:
+		result.errors.append("failed to save diagnostic log")
 	return result
 
 

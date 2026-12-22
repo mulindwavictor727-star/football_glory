@@ -1,3 +1,4 @@
+# gdlint: disable=max-file-lines
 class_name MatchScreen
 extends Control
 
@@ -10,6 +11,9 @@ signal return_to_tactics_requested(session: MatchSessionData)
 
 const SPEED_STEPS: Array[float] = [0.0, 1.0, 2.0, 3.0, 4.0]
 const GOAL_BANNER_SECONDS: float = 3.0
+const REPLAY_FPS: float = 30.0
+const REPLAY_SPEED_NORMAL: float = 1.0
+const REPLAY_SPEED_SLOW: float = 0.5
 
 var save_root_dir: String = "user://"
 
@@ -25,9 +29,46 @@ var _set_piece_counts: Dictionary = {}
 var _used_home_bench_ids: Dictionary = {}
 var _saved_report_ids: Dictionary = {}
 var _fulltime_ratings_rendered: bool = false
+var _overlay_visible: bool = false
+var _log_ai_pinned: bool = false
+var _selected_debug_player_id: String = ""
+var _subbed_off_notice: String = ""
+var _audio_settings: AudioSettingsData = AudioSettingsData.new()
+var _replaying: bool = false
+var _replay_paused: bool = false
+var _replay_speed: float = REPLAY_SPEED_NORMAL
+var _replay_cursor: float = 0.0
+var _active_replay_clip: HighlightClipData = null
+var _pre_replay_speed_index: int = 1
+var _pre_replay_was_half_time: bool = false
+var _pre_replay_was_full_time: bool = false
+var _replay_is_on_demand: bool = false
+var _debug_layers: Dictionary = {
+	"states": true,
+	"cones": true,
+	"lanes": true,
+	"tactics": true,
+}
 
 var _match_runner: MatchRunner = null
 var _pitch_view: PitchView = null
+var _debug_overlay_view: DebugOverlayView = null
+var _debug_panel: DebugOverlayPanel = null
+var _audio_controller: MatchAudioController = null
+var _highlight_recorder: HighlightRecorder = null
+var _mute_button: ActionButton = null
+var _volume_slider: HSlider = null
+var _highlights_button: ActionButton = null
+var _highlights_modal: Control = null
+var _highlights_list_box: VBoxContainer = null
+var _replay_banner_wrap: CenterContainer = null
+var _replay_banner_label: Label = null
+var _replay_transport_wrap: CenterContainer = null
+var _replay_play_pause_button: ActionButton = null
+var _replay_speed_button: ActionButton = null
+var _replay_exit_button: ActionButton = null
+var _fulltime_export_button: ActionButton = null
+var _fulltime_export_status: Label = null
 var _scoreboard: PanelCard = null
 var _home_badge: ColorRect = null
 var _away_badge: ColorRect = null
@@ -70,6 +111,7 @@ func _ready() -> void:
 	var load_result: LoadResultData = _registry.load_all("res://data")
 	if not load_result.errors.is_empty():
 		push_error("MatchScreen failed to load data: %s" % str(load_result.errors))
+	_load_audio_settings()
 	_build_ui()
 	if _pending_config != null:
 		var pending: MatchConfigData = _pending_config
@@ -90,6 +132,9 @@ func configure_session(session: MatchSessionData, config: MatchConfigData) -> vo
 
 
 func _process(delta: float) -> void:
+	if _replaying:
+		_advance_replay(delta)
+		return
 	if _match_runner != null:
 		_match_runner.advance_frame(delta)
 	if _goal_banner_timer > 0.0:
@@ -99,7 +144,41 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_back_menu"):
+		if _replaying:
+			_exit_replay()
+			if get_viewport() != null:
+				get_viewport().set_input_as_handled()
+			return
+		if _highlights_modal != null and _highlights_modal.visible:
+			_highlights_modal.visible = false
+			if get_viewport() != null:
+				get_viewport().set_input_as_handled()
+			return
+	if event.is_action_pressed("debug_toggle_overlay"):
+		var focus_owner: Control = (
+			get_viewport().gui_get_focus_owner() if get_viewport() != null else null
+		)
+		if not (focus_owner is LineEdit or focus_owner is TextEdit):
+			_toggle_debug_overlay()
+			if get_viewport() != null:
+				get_viewport().set_input_as_handled()
+		return
 	if _drawer_open:
+		return
+	if _replaying:
+		if event.is_action_pressed("match_toggle_pause"):
+			_toggle_replay_pause()
+			if get_viewport() != null:
+				get_viewport().set_input_as_handled()
+		elif (
+			event.is_action_pressed("match_speed_1")
+			or event.is_action_pressed("match_speed_2")
+			or event.is_action_pressed("match_speed_3")
+			or event.is_action_pressed("match_speed_4")
+		):
+			if get_viewport() != null:
+				get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("match_toggle_pause"):
 		_on_pause_pressed()
@@ -129,15 +208,32 @@ func _build_ui() -> void:
 	_pitch_view.name = "PitchView"
 	add_child(_pitch_view)
 
+	_debug_overlay_view = DebugOverlayView.new()
+	_debug_overlay_view.name = "DebugOverlayView"
+	_debug_overlay_view.visible = false
+	_debug_overlay_view.player_selected.connect(_on_debug_player_selected)
+	add_child(_debug_overlay_view)
+
 	_match_runner = MatchRunner.new()
 	_match_runner.name = "MatchRunner"
 	add_child(_match_runner)
 	_match_runner.state_updated.connect(_on_state_updated)
 	_match_runner.event_emitted.connect(_on_event_emitted)
 
+	_audio_controller = MatchAudioController.new()
+	_audio_controller.name = "MatchAudioController"
+	add_child(_audio_controller)
+	_audio_controller.configure(_audio_settings)
+
+	_highlight_recorder = HighlightRecorder.new()
+	_highlight_recorder.clip_ready.connect(_on_highlight_clip_ready)
+
 	_build_scoreboard()
 	_build_match_bar()
+	_build_replay_ui()
+	_build_debug_ui()
 	_build_overlays()
+	_build_highlights_modal()
 	_build_drawer()
 
 
@@ -272,6 +368,34 @@ func _build_match_bar() -> void:
 	_restart_button.pressed.connect(_on_restart_pressed)
 	row.add_child(_restart_button)
 
+	row.add_child(VSeparator.new())
+
+	_highlights_button = _make_button("Highlights (0)")
+	_highlights_button.name = "HighlightsButton"
+	_highlights_button.variant = ActionButton.Variant.SECONDARY
+	_highlights_button.disabled = true
+	_highlights_button.pressed.connect(_open_highlights_modal)
+	row.add_child(_highlights_button)
+
+	_mute_button = _make_button("Mute" if not _audio_settings.muted else "Unmute")
+	_mute_button.name = "MuteButton"
+	_mute_button.variant = ActionButton.Variant.GHOST
+	_mute_button.pressed.connect(_on_mute_toggled)
+	row.add_child(_mute_button)
+
+	_volume_slider = HSlider.new()
+	_volume_slider.name = "MasterVolumeSlider"
+	_volume_slider.min_value = 0.0
+	_volume_slider.max_value = 1.0
+	_volume_slider.step = 0.05
+	_volume_slider.value = _audio_settings.master_volume
+	_volume_slider.custom_minimum_size = Vector2(90.0, 24.0)
+	_volume_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_volume_slider.tooltip_text = "Master Volume"
+	_volume_slider.value_changed.connect(_on_volume_slider_changed)
+	_volume_slider.drag_ended.connect(_on_volume_drag_ended)
+	row.add_child(_volume_slider)
+
 
 func _build_overlays() -> void:
 	_halftime_overlay = _make_overlay("HALF TIME", "Second Half")
@@ -327,6 +451,18 @@ func _build_overlays() -> void:
 	_save_report_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_save_report_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fulltime_vbox.add_child(_save_report_status)
+
+	_fulltime_export_button = _make_button("Export Log")
+	_fulltime_export_button.name = "FulltimeExportLogButton"
+	_fulltime_export_button.variant = ActionButton.Variant.SECONDARY
+	_fulltime_export_button.pressed.connect(_on_fulltime_export_log_pressed)
+	fulltime_vbox.add_child(_fulltime_export_button)
+
+	_fulltime_export_status = _make_label(UiTokens.FONT_XS)
+	_fulltime_export_status.name = "FulltimeExportLogStatusLabel"
+	_fulltime_export_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_fulltime_export_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	fulltime_vbox.add_child(_fulltime_export_status)
 
 	_back_fulltime_button = _make_button("Back to Tactics")
 	_back_fulltime_button.name = "BackToTacticsFulltimeButton"
@@ -542,18 +678,31 @@ func _start_session_match(seed: int) -> void:
 
 
 func _launch_config(config: MatchConfigData) -> void:
+	if _replaying:
+		_exit_replay()
+	if _highlights_modal != null:
+		_highlights_modal.visible = false
 	_config = config
 	_set_piece_counts.clear()
 	_used_home_bench_ids.clear()
 	_fulltime_ratings_rendered = false
+	_selected_debug_player_id = ""
+	_subbed_off_notice = ""
 	_reset_save_report_state()
+	_reset_export_log_status()
 	if _drawer != null and _drawer_open:
 		_close_drawer()
+	if _highlight_recorder != null:
+		_highlight_recorder.reset()
+		_update_highlights_button()
+	if _audio_controller != null:
+		_audio_controller.reset_match()
 	_seed_input.text = str(config.master_seed)
 	if _session != null:
 		_session.master_seed = config.master_seed
 		_session.seed_text = str(config.master_seed)
 	_match_runner.start_match(_config)
+	_refresh_debug_overlay()
 	_set_session_controls_visible()
 	_set_speed_index(1)
 
@@ -634,6 +783,17 @@ func _on_halftime_continue_pressed() -> void:
 func _on_state_updated(state: MatchStateData) -> void:
 	if state == null or _config == null:
 		return
+	if _highlight_recorder != null:
+		_highlight_recorder.record_state(state)
+	if _audio_controller != null and not _replaying:
+		_audio_controller.on_state_updated(
+			state,
+			SPEED_STEPS[_current_speed_index],
+			_drawer_open or _current_speed_index == 0,
+			false
+		)
+	if _replaying:
+		return
 	_pitch_view.apply_state(state, _config)
 	_home_badge.color = _kit_badge_color(_config.home_kit_resolved)
 	_away_badge.color = _kit_badge_color(_config.away_kit_resolved)
@@ -644,6 +804,7 @@ func _on_state_updated(state: MatchStateData) -> void:
 	_clock_label.text = _format_clock(state.clock_seconds)
 	_phase_label.text = _phase_text(state.phase)
 	_update_overlays(state)
+	_refresh_debug_overlay()
 	if _drawer != null and _drawer_open:
 		_refresh_drawer_subs()
 		_drawer.refresh_stats(state, _config, _set_piece_counts)
@@ -652,6 +813,10 @@ func _on_state_updated(state: MatchStateData) -> void:
 func _on_event_emitted(event: MatchEventData) -> void:
 	if event == null:
 		return
+	if _highlight_recorder != null:
+		_highlight_recorder.on_match_event(event, _config, null)
+	if _audio_controller != null and not _replaying:
+		_audio_controller.on_match_event(event, false)
 	if event.event_type in ["corner", "throw_in", "goal_kick"] and _config != null:
 		var side: String = "home" if event.team_id == _config.home_club_id else "away"
 		var key: String = "%s_%s" % [side, event.event_type]
@@ -663,7 +828,7 @@ func _on_event_emitted(event: MatchEventData) -> void:
 		return
 	var scorer_name: String = _player_display_name(event.primary_player_id)
 	_goal_banner.text = "GOAL! %s" % scorer_name
-	_goal_banner.visible = true
+	_goal_banner.visible = not _replaying
 	_goal_banner_timer = GOAL_BANNER_SECONDS
 
 
@@ -768,8 +933,12 @@ func _build_drawer() -> void:
 func _open_drawer(tab_name: String) -> void:
 	if _match_runner == null or _config == null:
 		return
+	var saved_pre_replay_speed: int = _pre_replay_speed_index
+	var was_replaying: bool = _replaying
+	if was_replaying:
+		_exit_replay()
 	if not _drawer_open:
-		_pre_drawer_speed_index = _current_speed_index
+		_pre_drawer_speed_index = saved_pre_replay_speed if was_replaying else _current_speed_index
 		_set_speed_index(0)
 		_drawer_open = true
 		_set_speed_controls_locked(true)
@@ -910,3 +1079,452 @@ func _on_save_report_pressed() -> void:
 	else:
 		_save_report_status.add_theme_color_override("font_color", UiTokens.STATE_DANGER)
 		_save_report_status.text = "; ".join(result.errors)
+
+
+func _build_debug_ui() -> void:
+	_debug_panel = DebugOverlayPanel.new()
+	_debug_panel.name = "DebugOverlayPanel"
+	_debug_panel.layer_toggled.connect(_toggle_debug_layer)
+	_debug_panel.log_ai_toggled.connect(_toggle_log_ai_pin)
+	_debug_panel.export_log_requested.connect(_on_debug_export_log_pressed)
+	_debug_panel.inspector_dismissed.connect(_dismiss_debug_inspector)
+	add_child(_debug_panel)
+
+
+func _toggle_debug_overlay() -> void:
+	_overlay_visible = not _overlay_visible
+	if _debug_panel != null:
+		_debug_panel.set_bar_visible(_overlay_visible)
+	if _match_runner != null:
+		_match_runner.set_debug_capture_enabled(true if _overlay_visible else _log_ai_pinned)
+	if not _overlay_visible:
+		if _debug_overlay_view != null:
+			_debug_overlay_view.clear_overlay()
+	else:
+		_refresh_debug_overlay()
+
+
+func _toggle_debug_layer(layer_key: String) -> void:
+	var enabled: bool = not bool(_debug_layers.get(layer_key, true))
+	_debug_layers[layer_key] = enabled
+	if _debug_panel != null:
+		_debug_panel.set_layer_enabled(layer_key, enabled)
+	_refresh_debug_overlay()
+
+
+func _toggle_log_ai_pin() -> void:
+	_log_ai_pinned = not _log_ai_pinned
+	if _debug_panel != null:
+		_debug_panel.set_log_ai_pinned(_log_ai_pinned)
+	if _match_runner != null:
+		_match_runner.set_debug_capture_enabled(_overlay_visible or _log_ai_pinned)
+
+
+func _on_debug_player_selected(player_id: String) -> void:
+	_selected_debug_player_id = player_id
+	_subbed_off_notice = ""
+	_refresh_debug_overlay()
+
+
+func _dismiss_debug_inspector() -> void:
+	_selected_debug_player_id = ""
+	_subbed_off_notice = ""
+	if _debug_panel != null:
+		_debug_panel.hide_inspector()
+	_refresh_debug_overlay()
+
+
+func _refresh_debug_overlay() -> void:
+	if not _overlay_visible or _match_runner == null or _debug_overlay_view == null:
+		return
+	var snapshot: AiDebugSnapshotData = _match_runner.get_ai_debug_snapshot()
+	var home_id: String = _config.home_club_id if _config != null else ""
+	var home_color: Color = (
+		_kit_badge_color(_config.home_kit_resolved) if _config != null else UiTokens.ACCENT_GOLD
+	)
+	var away_color: Color = (
+		_kit_badge_color(_config.away_kit_resolved) if _config != null else UiTokens.TEXT_PRIMARY
+	)
+	_debug_overlay_view.apply_debug_state(
+		snapshot,
+		_pitch_view,
+		_debug_layers,
+		_selected_debug_player_id,
+		home_id,
+		home_color,
+		away_color
+	)
+	_refresh_debug_inspector(snapshot)
+
+
+func _refresh_debug_inspector(snapshot: AiDebugSnapshotData) -> void:
+	if _debug_panel == null:
+		return
+	if _selected_debug_player_id.is_empty():
+		_debug_panel.render_inspector("", null, _subbed_off_notice)
+		return
+	if snapshot == null:
+		_debug_panel.render_inspector(
+			_player_display_name(_selected_debug_player_id), null, "Waiting for next AI tick..."
+		)
+		return
+	var found: PlayerAiDebugData = null
+	for p: PlayerAiDebugData in snapshot.players:
+		if p != null and p.player_id == _selected_debug_player_id:
+			found = p
+			break
+	if found == null:
+		_subbed_off_notice = "Substituted off"
+		_selected_debug_player_id = ""
+		_debug_panel.render_inspector("", null, _subbed_off_notice)
+		return
+	_debug_panel.render_inspector(_player_display_name(found.player_id), found, "")
+
+
+func _reset_export_log_status() -> void:
+	if _debug_panel != null:
+		_debug_panel.set_export_status("")
+	if _fulltime_export_status != null:
+		_fulltime_export_status.text = ""
+
+
+func _on_debug_export_log_pressed() -> void:
+	_export_diagnostic_log(null, true)
+
+
+func _on_fulltime_export_log_pressed() -> void:
+	_export_diagnostic_log(_fulltime_export_status, false)
+
+
+func _export_diagnostic_log(status_label: Label, use_debug_panel: bool) -> void:
+	if _match_runner == null or _config == null:
+		return
+	var utc_now: String = Time.get_datetime_string_from_system(true, true)
+	var jsonl: String = _match_runner.build_diagnostic_jsonl(utc_now)
+	var repo: SaveRepository = SaveRepository.new()
+	repo.init(save_root_dir)
+	var result: SaveResultData = repo.save_diagnostic_log(_config.match_id, jsonl)
+	var message: String = (
+		"Saved log: %s" % result.saved_path if result.ok else "; ".join(result.errors)
+	)
+	if not result.ok:
+		_match_runner.record_export_error("export_log_failed: %s" % message)
+	if use_debug_panel and _debug_panel != null:
+		_debug_panel.set_export_status(message, not result.ok)
+	elif status_label != null:
+		status_label.add_theme_color_override(
+			"font_color", UiTokens.TEXT_MUTED if result.ok else UiTokens.STATE_DANGER
+		)
+		status_label.text = message
+
+
+func _load_audio_settings() -> void:
+	var repo: SaveRepository = SaveRepository.new()
+	repo.init(save_root_dir)
+	_audio_settings = repo.load_audio_settings()
+
+
+func _save_audio_settings() -> void:
+	var repo: SaveRepository = SaveRepository.new()
+	repo.init(save_root_dir)
+	repo.save_audio_settings(_audio_settings)
+
+
+func _on_mute_toggled() -> void:
+	_audio_settings.muted = not _audio_settings.muted
+	if _mute_button != null:
+		_mute_button.text = "Unmute" if _audio_settings.muted else "Mute"
+	if _audio_controller != null:
+		_audio_controller.configure(_audio_settings)
+	_save_audio_settings()
+
+
+func _on_volume_slider_changed(new_value: float) -> void:
+	_audio_settings.master_volume = clampf(new_value, 0.0, 1.0)
+	if _audio_controller != null:
+		_audio_controller.configure(_audio_settings)
+
+
+func _on_volume_drag_ended(_value_changed: bool) -> void:
+	if _volume_slider != null:
+		_audio_settings.master_volume = clampf(float(_volume_slider.value), 0.0, 1.0)
+	if _audio_controller != null:
+		_audio_controller.configure(_audio_settings)
+	_save_audio_settings()
+
+
+func _build_replay_ui() -> void:
+	_replay_banner_wrap = CenterContainer.new()
+	_replay_banner_wrap.name = "ReplayBannerWrap"
+	_replay_banner_wrap.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_replay_banner_wrap.offset_top = UiTokens.SPACE_7 + UiTokens.SPACE_6 + UiTokens.SPACE_2
+	_replay_banner_wrap.offset_bottom = _replay_banner_wrap.offset_top + 44.0
+	_replay_banner_wrap.visible = false
+	add_child(_replay_banner_wrap)
+
+	var banner_panel: PanelCard = PanelCard.new()
+	banner_panel.name = "ReplayBanner"
+	banner_panel.elevated = true
+	banner_panel.custom_minimum_size = Vector2(360.0, 0.0)
+	_replay_banner_wrap.add_child(banner_panel)
+
+	_replay_banner_label = _make_label(UiTokens.FONT_SM)
+	_replay_banner_label.name = "ReplayBannerLabel"
+	_replay_banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_replay_banner_label.add_theme_color_override("font_color", UiTokens.ACCENT_GOLD)
+	banner_panel.add_child(_replay_banner_label)
+
+	_replay_transport_wrap = CenterContainer.new()
+	_replay_transport_wrap.name = "ReplayTransportWrap"
+	_replay_transport_wrap.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_replay_transport_wrap.offset_top = -(UiTokens.SPACE_7 + UiTokens.SPACE_6) * 2.0
+	_replay_transport_wrap.offset_bottom = -(UiTokens.SPACE_7 + UiTokens.SPACE_6)
+	_replay_transport_wrap.visible = false
+	add_child(_replay_transport_wrap)
+
+	var transport_panel: PanelCard = PanelCard.new()
+	transport_panel.name = "ReplayTransportBar"
+	transport_panel.elevated = true
+	_replay_transport_wrap.add_child(transport_panel)
+
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", UiTokens.SPACE_2)
+	transport_panel.add_child(row)
+
+	_replay_play_pause_button = _make_button("Pause Replay")
+	_replay_play_pause_button.name = "ReplayPlayPauseButton"
+	_replay_play_pause_button.pressed.connect(_toggle_replay_pause)
+	row.add_child(_replay_play_pause_button)
+
+	_replay_speed_button = _make_button("1x")
+	_replay_speed_button.name = "ReplaySpeedButton"
+	_replay_speed_button.variant = ActionButton.Variant.SECONDARY
+	_replay_speed_button.pressed.connect(_toggle_replay_speed)
+	row.add_child(_replay_speed_button)
+
+	_replay_exit_button = _make_button("Skip to Live")
+	_replay_exit_button.name = "ReplayExitButton"
+	_replay_exit_button.variant = ActionButton.Variant.PRIMARY
+	_replay_exit_button.pressed.connect(_exit_replay)
+	row.add_child(_replay_exit_button)
+
+
+func _build_highlights_modal() -> void:
+	_highlights_modal = Control.new()
+	_highlights_modal.name = "HighlightsModal"
+	_highlights_modal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_highlights_modal.visible = false
+
+	var dim: ColorRect = ColorRect.new()
+	dim.color = Color(UiTokens.BG_CANVAS, 0.72)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_highlights_modal.add_child(dim)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_highlights_modal.add_child(center)
+
+	var panel: PanelCard = PanelCard.new()
+	panel.name = "HighlightsPanel"
+	panel.elevated = true
+	panel.custom_minimum_size = Vector2(420.0, 0.0)
+	center.add_child(panel)
+
+	var margin: MarginContainer = MarginContainer.new()
+	for side: String in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, UiTokens.SPACE_5)
+	panel.add_child(margin)
+
+	var vbox: VBoxContainer = VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", UiTokens.SPACE_3)
+	margin.add_child(vbox)
+
+	var title: Label = _make_label(UiTokens.FONT_LG)
+	title.text = "Goal Highlights"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_color", UiTokens.ACCENT_GOLD)
+	vbox.add_child(title)
+
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(360.0, 220.0)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vbox.add_child(scroll)
+
+	_highlights_list_box = VBoxContainer.new()
+	_highlights_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_highlights_list_box.add_theme_constant_override("separation", UiTokens.SPACE_2)
+	scroll.add_child(_highlights_list_box)
+
+	var close_button: ActionButton = _make_button("Close")
+	close_button.name = "CloseHighlightsButton"
+	close_button.variant = ActionButton.Variant.SECONDARY
+	close_button.pressed.connect(func() -> void: _highlights_modal.visible = false)
+	vbox.add_child(close_button)
+
+	add_child(_highlights_modal)
+
+
+func _update_highlights_button() -> void:
+	if _highlights_button == null or _highlight_recorder == null:
+		return
+	var count: int = _highlight_recorder.get_clip_count()
+	_highlights_button.text = "Highlights (%d)" % count
+	_highlights_button.disabled = count == 0
+
+
+func _open_highlights_modal() -> void:
+	if _highlights_modal == null or _highlights_list_box == null or _highlight_recorder == null:
+		return
+	for child: Node in _highlights_list_box.get_children():
+		_highlights_list_box.remove_child(child)
+		child.queue_free()
+	var clips: Array[HighlightClipData] = _highlight_recorder.get_clips()
+	for index: int in range(clips.size() - 1, -1, -1):
+		var clip: HighlightClipData = clips[index]
+		var btn: ActionButton = _make_button(
+			(
+				"%d'  %s  (%d - %d)"
+				% [clip.match_minute, clip.scorer_name, clip.home_score, clip.away_score]
+			)
+		)
+		btn.variant = ActionButton.Variant.SECONDARY
+		btn.pressed.connect(_on_highlight_item_selected.bind(clip))
+		_highlights_list_box.add_child(btn)
+	_highlights_modal.visible = true
+
+
+func _on_highlight_item_selected(clip: HighlightClipData) -> void:
+	if _highlights_modal != null:
+		_highlights_modal.visible = false
+	_start_replay(clip, true)
+
+
+func _on_highlight_clip_ready(clip: HighlightClipData) -> void:
+	_update_highlights_button()
+	if _replaying or _drawer_open:
+		return
+	_start_replay(clip, false)
+
+
+func _start_replay(clip: HighlightClipData, on_demand: bool) -> void:
+	if clip == null or clip.frames.is_empty():
+		return
+	if not _replaying:
+		_pre_replay_speed_index = _current_speed_index
+		_pre_replay_was_half_time = _halftime_overlay != null and _halftime_overlay.visible
+		_pre_replay_was_full_time = _fulltime_overlay != null and _fulltime_overlay.visible
+	_replaying = true
+	_replay_is_on_demand = on_demand
+	_replay_paused = false
+	_replay_speed = REPLAY_SPEED_NORMAL
+	_replay_cursor = 0.0
+	_active_replay_clip = clip
+	if _match_runner != null:
+		_match_runner.set_speed_multiplier(0.0)
+	if _goal_banner != null:
+		_goal_banner.visible = false
+	if _debug_overlay_view != null:
+		_debug_overlay_view.visible = false
+	if _halftime_overlay != null:
+		_halftime_overlay.visible = false
+	if _fulltime_overlay != null:
+		_fulltime_overlay.visible = false
+	if _audio_controller != null:
+		_audio_controller.begin_replay_clip()
+	if _replay_banner_wrap != null:
+		_replay_banner_wrap.visible = true
+	if _replay_transport_wrap != null:
+		_replay_transport_wrap.visible = true
+	if _replay_play_pause_button != null:
+		_replay_play_pause_button.text = "Pause Replay"
+	if _replay_speed_button != null:
+		_replay_speed_button.text = "1x"
+	if _replay_exit_button != null:
+		_replay_exit_button.text = (
+			"Close Replay"
+			if (_pre_replay_was_half_time or _pre_replay_was_full_time)
+			else "Skip to Live"
+		)
+	_render_replay_frame(0)
+
+
+func _advance_replay(delta: float) -> void:
+	if not _replaying or _active_replay_clip == null:
+		return
+	if not _replay_paused:
+		_replay_cursor += delta * REPLAY_FPS * _replay_speed
+	var frame_index: int = int(_replay_cursor)
+	if frame_index >= _active_replay_clip.frames.size():
+		_exit_replay()
+		return
+	_render_replay_frame(frame_index)
+
+
+func _render_replay_frame(frame_index: int) -> void:
+	if _active_replay_clip == null or _config == null:
+		return
+	var safe_index: int = clampi(frame_index, 0, _active_replay_clip.frames.size() - 1)
+	var frame: HighlightFrameData = _active_replay_clip.frames[safe_index]
+	var match_id: String = _config.match_id if _config != null else ""
+	var replay_state: MatchStateData = frame.to_match_state_data(match_id)
+	if _pitch_view != null:
+		_pitch_view.apply_state(replay_state, _config)
+	if _replay_banner_label != null:
+		_replay_banner_label.text = (
+			"REPLAY · %s (%d')  %d - %d  ·  %s"
+			% [
+				_active_replay_clip.scorer_name,
+				_active_replay_clip.match_minute,
+				_active_replay_clip.home_score,
+				_active_replay_clip.away_score,
+				_format_clock(frame.clock_seconds),
+			]
+		)
+	if _audio_controller != null:
+		_audio_controller.on_state_updated(replay_state, _replay_speed, _replay_paused, true)
+		if frame.tick_index >= _active_replay_clip.trigger_tick_index and not _replay_paused:
+			_audio_controller.trigger_replay_cheer()
+
+
+func _toggle_replay_pause() -> void:
+	if not _replaying:
+		return
+	_replay_paused = not _replay_paused
+	if _replay_play_pause_button != null:
+		_replay_play_pause_button.text = "Play Replay" if _replay_paused else "Pause Replay"
+
+
+func _toggle_replay_speed() -> void:
+	if not _replaying:
+		return
+	_replay_speed = (
+		REPLAY_SPEED_SLOW if _replay_speed == REPLAY_SPEED_NORMAL else REPLAY_SPEED_NORMAL
+	)
+	if _replay_speed_button != null:
+		_replay_speed_button.text = "0.5x" if _replay_speed == REPLAY_SPEED_SLOW else "1x"
+
+
+func _exit_replay() -> void:
+	if not _replaying:
+		return
+	_replaying = false
+	_replay_paused = false
+	_active_replay_clip = null
+	_replay_cursor = 0.0
+	if _replay_banner_wrap != null:
+		_replay_banner_wrap.visible = false
+	if _replay_transport_wrap != null:
+		_replay_transport_wrap.visible = false
+	if _halftime_overlay != null:
+		_halftime_overlay.visible = _pre_replay_was_half_time
+	if _fulltime_overlay != null:
+		_fulltime_overlay.visible = _pre_replay_was_full_time
+	if _debug_overlay_view != null:
+		_debug_overlay_view.visible = _overlay_visible
+		if _overlay_visible:
+			_refresh_debug_overlay()
+	if _match_runner != null and _config != null:
+		var live_state: MatchStateData = _match_runner.get_match_state()
+		if live_state != null and _pitch_view != null:
+			_pitch_view.apply_state(live_state, _config)
+	_set_speed_index(_pre_replay_speed_index)

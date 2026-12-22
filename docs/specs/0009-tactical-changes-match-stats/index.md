@@ -1,7 +1,7 @@
 # 0009. Tactical Changes and Match Stats
 
 **Date**: 2026-12-22
-**Status**: In Progress
+**Status**: Accepted
 **Companion docs**: [Rationale](rationale.md)
 
 ## Summary
