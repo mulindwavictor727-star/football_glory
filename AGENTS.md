@@ -187,6 +187,7 @@ Every change is **verified, not assumed**.
 - GDScript style: tabs for indentation, `snake_case` for files/functions/variables, `PascalCase` for `class_name`, `SCREAMING_SNAKE_CASE` for constants, leading underscore for private members, `##` for doc comments.
 - Static typing: `untyped_declaration=2` (error) and inferred/unsafe/discarded return warnings enabled in `project.godot`; prefer explicit `: Type` annotations.
 - Layer boundaries: `src/sim/` steps at 30 Hz sim and 10 Hz AI via `MatchRunner.step_tick()` and `MatchRng` streams, with zero `_process`, `_physics_process`, `Node2D`, `Control`, or `addons/` references.
+- Localization: user facing UI copy resolves through `LocaleManager.translate()` keys in `data/locales/translations.csv` (`en`, `es`); screens implement `retranslate()` on `NOTIFICATION_TRANSLATION_CHANGED`, data-bearing controls set `auto_translate_mode` disabled, and `src/sim/` plus `src/data/` models stay free of UI strings.
 
 ## 11. Project Facts (human-maintained; agents read, don't invent)
 
@@ -199,7 +200,7 @@ Every change is **verified, not assumed**.
   - Lint GDScript: `python -m gdtoolkit.linter src tests`
   - Format check: `python -m gdtoolkit.formatter --check src tests`
 - Tooling and test config: `.gutconfig.json` (`res://tests/`, `test_*.gd`), `test-preferences.json` (GUT), `gdtoolkit` 4.5.0 (`gdlint`, `gdformat`), and local `.git/hooks/pre-commit` hook.
-- Folder structure: `src/sim/` (headless simulation `Node`/`RefCounted`), `src/data/` (JSON schemas/loaders), `src/render/` (`Node2D` pitch/views), `src/ui/` (`Control` screens/HUD), `data/` (JSON configs), `scenes/` (`.tscn`), `tests/` (GUT tests), `addons/` (`godot_ai`, `ziva_agent`, `gut` dev/test only)
+- Folder structure: `src/sim/` (headless simulation `Node`/`RefCounted`), `src/data/` (JSON schemas/loaders), `src/render/` (`Node2D` pitch/views), `src/ui/` (`Control` screens/HUD), `data/` (JSON configs, `locales/` translation CSVs), `scenes/` (`.tscn`), `tests/` (GUT tests), `addons/` (`godot_ai`, `ziva_agent`, `gut` dev/test only)
 - Decisions log: [0001 Stack and Architecture Foundation](docs/specs/0001-stack-and-architecture/index.md)
 
 ## Build approach

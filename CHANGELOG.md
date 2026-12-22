@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added live team statistics during play, expanded full time team stats including substitutions used and set piece counts, per player match ratings from 1.0 to 10.0 with minutes played, and a Save Report button that writes match reports locally (see spec 0009).
 - Added live match audio with referee whistles on phase changes and restarts, throttled ball kick cues, a looping crowd bed, and goal cheers that respect pause, match speed, a mute toggle, and a master volume slider saved locally (see spec 0011).
 - Added automatic goal highlight replays recorded from an 8 second pre roll and 2 second post roll ring buffer holding up to 20 clips per match, with an immediate replay after each goal plus a Highlights picker offering Play/Pause, 0.5x/1x speed, Skip to Live, and Esc exit controls (see spec 0011).
+- Added English and Spanish localization for the manager interface using a shared translation catalog, with first launch operating system language detection, a live language switcher on the squad tactics and match screens that updates without restarting, your choice saved between sessions, English fallback for missing keys, and layout checks so longer Spanish strings wrap without clipping (see spec 0012).
 
 ### Changed
 - Changed the app to boot into the squad selection and tactics screen instead of jumping straight into a match, with Kickoff launching `MatchScreen` and Back to Tactics returning with your session setup intact (see spec 0008).

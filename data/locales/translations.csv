@@ -1,0 +1,98 @@
+keys,en,es
+ui.common.cancel,Cancel,Cancelar
+ui.common.apply,Apply,Aplicar
+ui.common.save,Save,Guardar
+ui.common.close,Close,Cerrar
+ui.common.delete,DELETE,ELIMINAR
+ui.common.reset,RESET,RESTABLECER
+ui.common.dismiss,DISMISS,DESCARTAR
+ui.common.continue,Continue,Continuar
+ui.common.copy_suffix,Copy,Copia
+ui.common.language,Language,Idioma
+ui.common.mute,Mute,Silenciar
+ui.common.unmute,Unmute,Activar sonido
+ui.common.pause,Pause,Pausa
+ui.common.play,Play,Reanudar
+ui.common.random,Random,Aleatorio
+ui.common.restart,Restart,Reiniciar
+ui.common.tactics,Tactics,Tácticas
+ui.common.squad,Squad,Plantilla
+ui.common.pitch,Pitch,Campo
+ui.common.stats,Stats,Estadísticas
+ui.common.subs,Subs,Cambios
+ui.common.saved,Saved,Guardado
+ui.common.pending_tag,[PENDING],[PENDIENTE]
+ui.squad.home,HOME,LOCAL
+ui.squad.away,AWAY,VISITANTE
+ui.squad.away_setup,AWAY SETUP,TÁCTICA RIVAL
+ui.squad.seed,SEED,SEMILLA
+ui.squad.seed_placeholder,random,aleatorio
+ui.squad.kickoff,KICKOFF,SAQUE INICIAL
+ui.squad.unsaved_changes,UNSAVED CHANGES,CAMBIOS SIN GUARDAR
+ui.squad.panel_squad,SQUAD,PLANTILLA
+ui.squad.panel_pitch,TACTICS PITCH,PIZARRA TÁCTICA
+ui.squad.panel_tactics,TACTICS,TÁCTICAS
+ui.squad.pitch_hint,"Click a slot to inspect it. Drag outfield slots to reshape; the keeper stays locked.","Haz clic en un puesto para inspeccionarlo. Arrastra jugadores de campo para ajustar; el portero queda fijo."
+ui.squad.starting_xi,STARTING XI,ONCE INICIAL
+ui.squad.bench,BENCH,BANQUILLO
+ui.squad.reserves,RESERVES,RESERVAS
+ui.squad.team_tactics,TEAM TACTICS,TÁCTICAS DE EQUIPO
+ui.squad.tactical_setup,TACTICAL SETUP,CONFIGURACIÓN TÁCTICA
+ui.squad.setup_name_placeholder,custom setup name,nombre de táctica personalizada
+ui.squad.save_copy,SAVE COPY,GUARDAR COPIA
+ui.squad.overwrite,OVERWRITE,SOBRESCRIBIR
+ui.squad.confirm_title,UNSAVED TACTIC CHANGES,CAMBIOS TÁCTICOS SIN GUARDAR
+ui.squad.confirm_body,"You have unsaved changes. Discard them and switch, or keep editing?","Tienes cambios sin guardar. ¿Descartarlos y cambiar, o seguir editando?"
+ui.squad.discard_switch,DISCARD AND SWITCH,DESCARTAR Y CAMBIAR
+ui.squad.keep_editing,KEEP EDITING,SEGUIR EDITANDO
+ui.squad.slot_title,"SLOT {index} · {position} · {player}","PUESTO {index} · {position} · {player}"
+ui.match.swap_club,Swap Club,Cambiar club
+ui.match.master_volume,Master Volume,Volumen principal
+ui.match.halftime_title,HALF TIME,DESCANSO
+ui.match.second_half,Second Half,Segunda parte
+ui.match.halftime_tactics,Tactics / Subs,Tácticas / Cambios
+ui.match.fulltime_title,FULL TIME,FINAL DEL PARTIDO
+ui.match.fulltime_subtitle,Full Time,Final del partido
+ui.match.save_report,Save Report,Guardar informe
+ui.match.export_log,Export Log,Exportar registro
+ui.match.back_to_tactics,Back to Tactics,Volver a tácticas
+ui.match.replay_same_seed,Replay Same Seed,Repetir semilla
+ui.match.new_match,New Match,Nuevo partido
+ui.match.goal_highlights,Goal Highlights,Mejores jugadas
+ui.match.pause_replay,Pause Replay,Pausar repetición
+ui.match.play_replay,Play Replay,Reanudar repetición
+ui.match.skip_to_live,Skip to Live,Ir al directo
+ui.match.close_replay,Close Replay,Cerrar repetición
+ui.match.saved_report,Saved report: {path},Informe guardado: {path}
+ui.match.saved_log,Saved log: {path},Registro guardado: {path}
+ui.drawer.select_slot_hint,Select an outfield or GK slot on the pitch,Selecciona un puesto en el campo o portería
+ui.drawer.select_slot_edit_hint,Select a slot on the pitch to edit role & instructions,Selecciona un puesto en el campo para editar rol e instrucciones
+ui.drawer.queue_sub,Queue Substitution,Programar cambio
+ui.drawer.on_pitch_select_out,ON PITCH (SELECT OUT),EN EL CAMPO (SALE)
+ui.drawer.bench_select_in,BENCH (SELECT IN),BANQUILLO (ENTRA)
+ui.drawer.subs_summary,Subs Used: {used} / {max}  ·  Pending: {pending},Cambios: {used} / {max}  ·  Pendientes: {pending}
+ui.drawer.subs_summary_short,Subs Used: {used} / {max},Cambios: {used} / {max}
+ui.gallery.nav_overview,Overview,Resumen
+ui.gallery.nav_theme,Theme,Tema
+ui.gallery.nav_tokens,Tokens,Tokens
+ui.gallery.nav_player,Player,Jugador
+ui.gallery.title,DESIGN GALLERY,GALERÍA DE DISEÑO
+ui.gallery.intro,"Touchline foundation: tokens, club themes, shared components, and player states","Base visual: tokens, temas de club, componentes compartidos y estados del jugador"
+ui.gallery.club_theme,Club theme,Tema del club
+ui.gallery.neutral,Neutral,Neutral
+ui.gallery.managed_club,Managed club,Club dirigido
+ui.gallery.browse_next_club,Browse next club,Ver siguiente club
+ui.gallery.primary,Primary,Primario
+ui.gallery.secondary,Secondary,Secundario
+ui.gallery.ghost,Ghost,Fantasma
+ui.gallery.danger,Danger,Peligro
+ui.gallery.neutral_gold,Neutral gold,Oro neutral
+ui.gallery.browsing_prefix,Browsing: {name},Explorando: {name}
+ui.gallery.managed_prefix,Managed: {name},Dirigido: {name}
+ui.errors.save_warnings,Save warnings: {detail},Avisos de guardado: {detail}
+ui.errors.could_not_save,Could not save setup: {detail},No se pudo guardar la táctica: {detail}
+ui.errors.could_not_overwrite,Could not overwrite setup: {detail},No se pudo sobrescribir la táctica: {detail}
+ui.errors.could_not_delete,Could not delete setup {id},No se pudo eliminar la táctica {id}
+ui.errors.seed_invalid,Seed must be a positive whole number (leave blank for random).,La semilla debe ser un número entero positivo (déjalo en blanco para aleatoria).
+ui.errors.select_clubs,Select a home and away club before kickoff.,Selecciona un club local y visitante antes del saque inicial.
+ui.errors.cannot_kickoff,Cannot kick off: {detail},No se puede iniciar: {detail}

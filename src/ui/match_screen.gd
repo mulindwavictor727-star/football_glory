@@ -73,6 +73,9 @@ var _replay_exit_button: ActionButton = null
 var _fulltime_export_button: ActionButton = null
 var _fulltime_export_status: Label = null
 var _scoreboard: PanelCard = null
+var _language_label: Label = null
+var _language_option: OptionButton = null
+var _syncing_pickers: bool = false
 var _home_badge: ColorRect = null
 var _away_badge: ColorRect = null
 var _home_name_label: Label = null
@@ -93,10 +96,13 @@ var _seed_input: LineEdit = null
 var _randomize_button: ActionButton = null
 var _restart_button: ActionButton = null
 var _halftime_overlay: Control = null
+var _halftime_title: Label = null
+var _halftime_subtitle: Label = null
 var _halftime_continue: ActionButton = null
 var _halftime_tactics_button: ActionButton = null
 var _fulltime_overlay: Control = null
 var _fulltime_title: Label = null
+var _fulltime_subtitle: Label = null
 var _fulltime_score: Label = null
 var _fulltime_stats: Label = null
 var _fulltime_ratings_box: VBoxContainer = null
@@ -104,6 +110,10 @@ var _save_report_button: ActionButton = null
 var _save_report_status: Label = null
 var _replay_button: ActionButton = null
 var _new_match_button: ActionButton = null
+var _highlights_title: Label = null
+var _highlights_close_button: ActionButton = null
+var _last_saved_report_path: String = ""
+var _last_saved_log_path: String = ""
 var _drawer: MatchDrawer = null
 
 
@@ -116,6 +126,7 @@ func _ready() -> void:
 		push_error("MatchScreen failed to load data: %s" % str(load_result.errors))
 	_load_audio_settings()
 	_build_ui()
+	retranslate()
 	if _pending_config != null:
 		var pending: MatchConfigData = _pending_config
 		_pending_config = null
@@ -132,6 +143,110 @@ func configure_session(session: MatchSessionData, config: MatchConfigData) -> vo
 		_launch_config(config)
 	else:
 		_pending_config = config
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		retranslate()
+
+
+func retranslate() -> void:
+	if _language_label != null:
+		_language_label.text = LocaleManager.translate("ui.common.language")
+	_sync_language_picker()
+	if _stats_chip_button != null:
+		_stats_chip_button.text = LocaleManager.translate("ui.common.stats")
+	if _pause_button != null:
+		_pause_button.text = LocaleManager.translate(
+			"ui.common.pause" if _current_speed_index > 0 else "ui.common.play"
+		)
+	if _tactics_drawer_button != null:
+		_tactics_drawer_button.text = LocaleManager.translate("ui.common.tactics")
+	if _back_button != null:
+		_back_button.text = LocaleManager.translate("ui.common.squad")
+	if _swap_button != null:
+		_swap_button.text = LocaleManager.translate("ui.match.swap_club")
+	if _randomize_button != null:
+		_randomize_button.text = LocaleManager.translate("ui.common.random")
+	if _restart_button != null:
+		_restart_button.text = LocaleManager.translate("ui.common.restart")
+	if _mute_button != null:
+		_mute_button.text = LocaleManager.translate(
+			"ui.common.unmute" if _audio_settings.muted else "ui.common.mute"
+		)
+	if _volume_slider != null:
+		_volume_slider.tooltip_text = LocaleManager.translate("ui.match.master_volume")
+	if _halftime_title != null:
+		_halftime_title.text = LocaleManager.translate("ui.match.halftime_title")
+	if _halftime_subtitle != null:
+		_halftime_subtitle.text = LocaleManager.translate("ui.match.second_half")
+	if _halftime_continue != null:
+		_halftime_continue.text = LocaleManager.translate("ui.common.continue")
+	if _halftime_tactics_button != null:
+		_halftime_tactics_button.text = LocaleManager.translate("ui.match.halftime_tactics")
+	if _fulltime_title != null:
+		_fulltime_title.text = LocaleManager.translate("ui.match.fulltime_title")
+	if _fulltime_subtitle != null:
+		_fulltime_subtitle.text = LocaleManager.translate("ui.match.fulltime_subtitle")
+	if _replay_button != null:
+		_replay_button.text = LocaleManager.translate("ui.match.replay_same_seed")
+	if _new_match_button != null:
+		_new_match_button.text = LocaleManager.translate("ui.match.new_match")
+	if _save_report_button != null:
+		var match_id: String = _config.match_id if _config != null else ""
+		var already_saved: bool = not match_id.is_empty() and _saved_report_ids.has(match_id)
+		_save_report_button.text = LocaleManager.translate(
+			"ui.common.saved" if already_saved else "ui.match.save_report"
+		)
+	if _save_report_status != null and not _last_saved_report_path.is_empty():
+		_save_report_status.text = LocaleManager.translate(
+			"ui.match.saved_report", {"path": _last_saved_report_path}
+		)
+	if _fulltime_export_button != null:
+		_fulltime_export_button.text = LocaleManager.translate("ui.match.export_log")
+	if _fulltime_export_status != null and not _last_saved_log_path.is_empty():
+		_fulltime_export_status.text = LocaleManager.translate(
+			"ui.match.saved_log", {"path": _last_saved_log_path}
+		)
+	if _back_fulltime_button != null:
+		_back_fulltime_button.text = LocaleManager.translate("ui.match.back_to_tactics")
+	if _highlights_title != null:
+		_highlights_title.text = LocaleManager.translate("ui.match.goal_highlights")
+	if _highlights_close_button != null:
+		_highlights_close_button.text = LocaleManager.translate("ui.common.close")
+	if _replay_play_pause_button != null:
+		_replay_play_pause_button.text = LocaleManager.translate(
+			"ui.match.play_replay" if _replay_paused else "ui.match.pause_replay"
+		)
+	if _replay_exit_button != null:
+		_replay_exit_button.text = LocaleManager.translate(
+			(
+				"ui.match.close_replay"
+				if (_pre_replay_was_half_time or _pre_replay_was_full_time)
+				else "ui.match.skip_to_live"
+			)
+		)
+	if _drawer != null:
+		_drawer.retranslate()
+
+
+func _sync_language_picker() -> void:
+	if _language_option == null:
+		return
+	_syncing_pickers = true
+	LocaleManager.sync_language_picker(_language_option)
+	_syncing_pickers = false
+
+
+func _on_language_item_selected(index: int) -> void:
+	if _syncing_pickers or _language_option == null or index < 0:
+		return
+	var code: String = str(_language_option.get_item_metadata(index))
+	if code.is_empty():
+		return
+	var repo: SaveRepository = SaveRepository.new()
+	repo.init(save_root_dir)
+	LocaleManager.apply_locale(code, repo)
 
 
 func _process(delta: float) -> void:
@@ -294,11 +409,34 @@ func _build_scoreboard() -> void:
 	_away_badge.custom_minimum_size = Vector2(14.0, 14.0)
 	row.add_child(_away_badge)
 
-	_stats_chip_button = _make_button("Stats")
+	_stats_chip_button = _make_button(LocaleManager.translate("ui.common.stats"))
 	_stats_chip_button.name = "StatsChipButton"
 	_stats_chip_button.variant = ActionButton.Variant.GHOST
 	_stats_chip_button.pressed.connect(_open_drawer.bind("stats"))
 	row.add_child(_stats_chip_button)
+
+	var lang_bar: PanelCard = PanelCard.new()
+	lang_bar.name = "LanguageBar"
+	lang_bar.elevated = true
+	lang_bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	lang_bar.offset_left = -210.0
+	lang_bar.offset_right = -UiTokens.SPACE_3
+	lang_bar.offset_top = UiTokens.SPACE_2
+	lang_bar.offset_bottom = UiTokens.SPACE_2 + 44.0
+	add_child(lang_bar)
+	var lang_row: HBoxContainer = HBoxContainer.new()
+	lang_row.add_theme_constant_override("separation", UiTokens.SPACE_2)
+	lang_bar.add_child(lang_row)
+	_language_label = _make_label(UiTokens.FONT_XS)
+	_language_label.text = LocaleManager.translate("ui.common.language")
+	_language_label.add_theme_color_override("font_color", UiTokens.TEXT_MUTED)
+	lang_row.add_child(_language_label)
+	_language_option = OptionButton.new()
+	_language_option.name = "LanguageOption"
+	_language_option.custom_minimum_size = Vector2(104.0, 28.0)
+	LocaleManager.populate_language_picker(_language_option)
+	_language_option.item_selected.connect(_on_language_item_selected)
+	lang_row.add_child(_language_option)
 
 	var banner_bar: CenterContainer = CenterContainer.new()
 	banner_bar.name = "GoalBannerBar"
@@ -333,7 +471,7 @@ func _build_match_bar() -> void:
 	row.add_theme_constant_override("separation", UiTokens.SPACE_2)
 	bar.add_child(row)
 
-	_pause_button = _make_button("Pause")
+	_pause_button = _make_button(LocaleManager.translate("ui.common.pause"))
 	_pause_button.pressed.connect(_on_pause_pressed)
 	row.add_child(_pause_button)
 	for index: int in range(1, SPEED_STEPS.size()):
@@ -345,33 +483,34 @@ func _build_match_bar() -> void:
 
 	row.add_child(VSeparator.new())
 
-	_tactics_drawer_button = _make_button("Tactics")
+	_tactics_drawer_button = _make_button(LocaleManager.translate("ui.common.tactics"))
 	_tactics_drawer_button.name = "TacticsDrawerButton"
 	_tactics_drawer_button.pressed.connect(_open_drawer.bind("tactics"))
 	row.add_child(_tactics_drawer_button)
 
-	_back_button = _make_button("Squad")
+	_back_button = _make_button(LocaleManager.translate("ui.common.squad"))
 	_back_button.name = "BackToTacticsButton"
 	_back_button.visible = false
 	_back_button.pressed.connect(_on_back_to_tactics_pressed)
 	row.add_child(_back_button)
 
-	_swap_button = _make_button("Swap Club")
+	_swap_button = _make_button(LocaleManager.translate("ui.match.swap_club"))
 	_swap_button.pressed.connect(_on_swap_club_pressed)
 	row.add_child(_swap_button)
 
 	_seed_input = LineEdit.new()
 	_seed_input.name = "SeedInput"
+	_seed_input.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_seed_input.custom_minimum_size = Vector2(90.0, 36.0)
 	_seed_input.text = str(randi())
 	_seed_input.text_submitted.connect(_on_seed_submitted)
 	row.add_child(_seed_input)
 
-	_randomize_button = _make_button("Random")
+	_randomize_button = _make_button(LocaleManager.translate("ui.common.random"))
 	_randomize_button.pressed.connect(_on_randomize_pressed)
 	row.add_child(_randomize_button)
 
-	_restart_button = _make_button("Restart")
+	_restart_button = _make_button(LocaleManager.translate("ui.common.restart"))
 	_restart_button.variant = ActionButton.Variant.SECONDARY
 	_restart_button.pressed.connect(_on_restart_pressed)
 	row.add_child(_restart_button)
@@ -385,7 +524,9 @@ func _build_match_bar() -> void:
 	_highlights_button.pressed.connect(_open_highlights_modal)
 	row.add_child(_highlights_button)
 
-	_mute_button = _make_button("Mute" if not _audio_settings.muted else "Unmute")
+	_mute_button = _make_button(
+		LocaleManager.translate("ui.common.unmute" if _audio_settings.muted else "ui.common.mute")
+	)
 	_mute_button.name = "MuteButton"
 	_mute_button.variant = ActionButton.Variant.GHOST
 	_mute_button.pressed.connect(_on_mute_toggled)
@@ -399,7 +540,7 @@ func _build_match_bar() -> void:
 	_volume_slider.value = _audio_settings.master_volume
 	_volume_slider.custom_minimum_size = Vector2(90.0, 24.0)
 	_volume_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_volume_slider.tooltip_text = "Master Volume"
+	_volume_slider.tooltip_text = LocaleManager.translate("ui.match.master_volume")
 	_volume_slider.value_changed.connect(_on_volume_slider_changed)
 	_volume_slider.drag_ended.connect(_on_volume_drag_ended)
 	_volume_slider.focus_exited.connect(_on_volume_commit)
@@ -415,11 +556,15 @@ func _build_match_bar() -> void:
 
 func _build_overlays() -> void:
 	_halftime_overlay = _make_overlay("HALF TIME", "Second Half")
+	_halftime_title = _halftime_overlay.get_node("Center/Panel/Margin/VBox/TitleLabel") as Label
+	_halftime_subtitle = (
+		_halftime_overlay.get_node("Center/Panel/Margin/VBox/SubtitleLabel") as Label
+	)
 	_halftime_continue = (
 		_halftime_overlay.get_node("Center/Panel/Margin/VBox/ContinueButton") as ActionButton
 	)
 	_halftime_continue.pressed.connect(_on_halftime_continue_pressed)
-	_halftime_tactics_button = _make_button("Tactics / Subs")
+	_halftime_tactics_button = _make_button(LocaleManager.translate("ui.match.halftime_tactics"))
 	_halftime_tactics_button.name = "HalftimeTacticsButton"
 	_halftime_tactics_button.variant = ActionButton.Variant.SECONDARY
 	_halftime_tactics_button.pressed.connect(_open_drawer.bind("tactics"))
@@ -439,6 +584,9 @@ func _build_overlays() -> void:
 	var fulltime_panel: PanelCard = _fulltime_overlay.get_node("Center/Panel") as PanelCard
 	fulltime_panel.custom_minimum_size = Vector2(680.0, 0.0)
 	_fulltime_title = _fulltime_overlay.get_node("Center/Panel/Margin/VBox/TitleLabel") as Label
+	_fulltime_subtitle = (
+		_fulltime_overlay.get_node("Center/Panel/Margin/VBox/SubtitleLabel") as Label
+	)
 	_fulltime_score = _fulltime_overlay.get_node("Center/Panel/Margin/VBox/ScoreLabel") as Label
 	_fulltime_stats = _fulltime_overlay.get_node("Center/Panel/Margin/VBox/StatsLabel") as Label
 	_replay_button = (
@@ -464,7 +612,7 @@ func _build_overlays() -> void:
 	_fulltime_ratings_box.add_theme_constant_override("separation", UiTokens.SPACE_1)
 	ratings_scroll.add_child(_fulltime_ratings_box)
 
-	_save_report_button = _make_button("Save Report")
+	_save_report_button = _make_button(LocaleManager.translate("ui.match.save_report"))
 	_save_report_button.name = "SaveReportButton"
 	_save_report_button.pressed.connect(_on_save_report_pressed)
 	fulltime_vbox.add_child(_save_report_button)
@@ -475,7 +623,7 @@ func _build_overlays() -> void:
 	_save_report_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fulltime_vbox.add_child(_save_report_status)
 
-	_fulltime_export_button = _make_button("Export Log")
+	_fulltime_export_button = _make_button(LocaleManager.translate("ui.match.export_log"))
 	_fulltime_export_button.name = "FulltimeExportLogButton"
 	_fulltime_export_button.variant = ActionButton.Variant.SECONDARY
 	_fulltime_export_button.pressed.connect(_on_fulltime_export_log_pressed)
@@ -494,7 +642,7 @@ func _build_overlays() -> void:
 	_fulltime_export_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fulltime_vbox.add_child(_fulltime_export_status)
 
-	_back_fulltime_button = _make_button("Back to Tactics")
+	_back_fulltime_button = _make_button(LocaleManager.translate("ui.match.back_to_tactics"))
 	_back_fulltime_button.name = "BackToTacticsFulltimeButton"
 	_back_fulltime_button.visible = false
 	_back_fulltime_button.pressed.connect(_on_back_to_tactics_pressed)
@@ -593,6 +741,7 @@ func _make_overlay(heading_text: String, subtitle_text: String) -> Control:
 
 func _make_label(font_size: int) -> Label:
 	var label: Label = Label.new()
+	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", UiTokens.TEXT_PRIMARY)
 	return label
@@ -608,6 +757,7 @@ func _make_score_label() -> Label:
 
 func _make_button(text: String) -> ActionButton:
 	var button: ActionButton = ActionButton.new()
+	button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	button.text = text
 	return button
 
@@ -759,7 +909,9 @@ func _club_index(clubs: Array[ClubData]) -> int:
 func _set_speed_index(index: int) -> void:
 	_current_speed_index = clampi(index, 0, SPEED_STEPS.size() - 1)
 	_match_runner.set_speed_multiplier(SPEED_STEPS[_current_speed_index])
-	_pause_button.text = "Pause" if _current_speed_index > 0 else "Play"
+	_pause_button.text = LocaleManager.translate(
+		"ui.common.pause" if _current_speed_index > 0 else "ui.common.play"
+	)
 	for button_index: int in range(_speed_buttons.size()):
 		_speed_buttons[button_index].variant = (
 			ActionButton.Variant.PRIMARY
@@ -1093,11 +1245,14 @@ func _refresh_fulltime_ratings(state: MatchStateData) -> void:
 
 
 func _reset_save_report_state() -> void:
+	_last_saved_report_path = ""
 	if _save_report_button != null:
 		var match_id: String = _config.match_id if _config != null else ""
 		var already_saved: bool = not match_id.is_empty() and _saved_report_ids.has(match_id)
 		_save_report_button.disabled = already_saved
-		_save_report_button.text = "Saved" if already_saved else "Save Report"
+		_save_report_button.text = LocaleManager.translate(
+			"ui.common.saved" if already_saved else "ui.match.save_report"
+		)
 	if _save_report_status != null:
 		_save_report_status.text = ""
 
@@ -1114,10 +1269,13 @@ func _on_save_report_pressed() -> void:
 	var result: SaveResultData = repo.save_match_report(report)
 	if result.ok:
 		_saved_report_ids[report.match_id] = true
+		_last_saved_report_path = result.saved_path
 		_save_report_button.disabled = true
-		_save_report_button.text = "Saved"
+		_save_report_button.text = LocaleManager.translate("ui.common.saved")
 		_save_report_status.add_theme_color_override("font_color", UiTokens.TEXT_MUTED)
-		_save_report_status.text = "Saved report: %s" % result.saved_path
+		_save_report_status.text = LocaleManager.translate(
+			"ui.match.saved_report", {"path": result.saved_path}
+		)
 	else:
 		_save_report_status.add_theme_color_override("font_color", UiTokens.STATE_DANGER)
 		_save_report_status.text = "; ".join(result.errors)
@@ -1224,6 +1382,7 @@ func _refresh_debug_inspector(snapshot: AiDebugSnapshotData) -> void:
 
 
 func _reset_export_log_status() -> void:
+	_last_saved_log_path = ""
 	if _debug_panel != null:
 		_debug_panel.set_export_status("")
 	if _fulltime_export_status != null:
@@ -1246,8 +1405,12 @@ func _export_diagnostic_log(status_label: Label, use_debug_panel: bool) -> void:
 	var repo: SaveRepository = SaveRepository.new()
 	repo.init(save_root_dir)
 	var result: SaveResultData = repo.save_diagnostic_log(_config.match_id, jsonl)
+	if result.ok:
+		_last_saved_log_path = result.saved_path
 	var message: String = (
-		"Saved log: %s" % result.saved_path if result.ok else "; ".join(result.errors)
+		LocaleManager.translate("ui.match.saved_log", {"path": result.saved_path})
+		if result.ok
+		else "; ".join(result.errors)
 	)
 	if not result.ok:
 		_match_runner.record_export_error("export_log_failed: %s" % message)
@@ -1275,7 +1438,9 @@ func _save_audio_settings() -> void:
 func _on_mute_toggled() -> void:
 	_audio_settings.muted = not _audio_settings.muted
 	if _mute_button != null:
-		_mute_button.text = "Unmute" if _audio_settings.muted else "Mute"
+		_mute_button.text = LocaleManager.translate(
+			"ui.common.unmute" if _audio_settings.muted else "ui.common.mute"
+		)
 	if _audio_controller != null:
 		_audio_controller.configure(_audio_settings)
 	_save_audio_settings()
@@ -1343,7 +1508,7 @@ func _build_replay_ui() -> void:
 	row.add_theme_constant_override("separation", UiTokens.SPACE_2)
 	transport_panel.add_child(row)
 
-	_replay_play_pause_button = _make_button("Pause Replay")
+	_replay_play_pause_button = _make_button(LocaleManager.translate("ui.match.pause_replay"))
 	_replay_play_pause_button.name = "ReplayPlayPauseButton"
 	_replay_play_pause_button.pressed.connect(_toggle_replay_pause)
 	row.add_child(_replay_play_pause_button)
@@ -1354,7 +1519,7 @@ func _build_replay_ui() -> void:
 	_replay_speed_button.pressed.connect(_toggle_replay_speed)
 	row.add_child(_replay_speed_button)
 
-	_replay_exit_button = _make_button("Skip to Live")
+	_replay_exit_button = _make_button(LocaleManager.translate("ui.match.skip_to_live"))
 	_replay_exit_button.name = "ReplayExitButton"
 	_replay_exit_button.variant = ActionButton.Variant.PRIMARY
 	_replay_exit_button.pressed.connect(_exit_replay)
@@ -1391,11 +1556,11 @@ func _build_highlights_modal() -> void:
 	vbox.add_theme_constant_override("separation", UiTokens.SPACE_3)
 	margin.add_child(vbox)
 
-	var title: Label = _make_label(UiTokens.FONT_LG)
-	title.text = "Goal Highlights"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_color_override("font_color", UiTokens.ACCENT_GOLD)
-	vbox.add_child(title)
+	_highlights_title = _make_label(UiTokens.FONT_LG)
+	_highlights_title.text = LocaleManager.translate("ui.match.goal_highlights")
+	_highlights_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_highlights_title.add_theme_color_override("font_color", UiTokens.ACCENT_GOLD)
+	vbox.add_child(_highlights_title)
 
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(360.0, 220.0)
@@ -1407,11 +1572,11 @@ func _build_highlights_modal() -> void:
 	_highlights_list_box.add_theme_constant_override("separation", UiTokens.SPACE_2)
 	scroll.add_child(_highlights_list_box)
 
-	var close_button: ActionButton = _make_button("Close")
-	close_button.name = "CloseHighlightsButton"
-	close_button.variant = ActionButton.Variant.SECONDARY
-	close_button.pressed.connect(func() -> void: _highlights_modal.visible = false)
-	vbox.add_child(close_button)
+	_highlights_close_button = _make_button(LocaleManager.translate("ui.common.close"))
+	_highlights_close_button.name = "CloseHighlightsButton"
+	_highlights_close_button.variant = ActionButton.Variant.SECONDARY
+	_highlights_close_button.pressed.connect(func() -> void: _highlights_modal.visible = false)
+	vbox.add_child(_highlights_close_button)
 
 	add_child(_highlights_modal)
 
@@ -1494,14 +1659,16 @@ func _start_replay(clip: HighlightClipData, on_demand: bool) -> void:
 	if _replay_transport_wrap != null:
 		_replay_transport_wrap.visible = true
 	if _replay_play_pause_button != null:
-		_replay_play_pause_button.text = "Pause Replay"
+		_replay_play_pause_button.text = LocaleManager.translate("ui.match.pause_replay")
 	if _replay_speed_button != null:
 		_replay_speed_button.text = "1x"
 	if _replay_exit_button != null:
-		_replay_exit_button.text = (
-			"Close Replay"
-			if (_pre_replay_was_half_time or _pre_replay_was_full_time)
-			else "Skip to Live"
+		_replay_exit_button.text = LocaleManager.translate(
+			(
+				"ui.match.close_replay"
+				if (_pre_replay_was_half_time or _pre_replay_was_full_time)
+				else "ui.match.skip_to_live"
+			)
 		)
 	_render_replay_frame(0)
 
@@ -1549,7 +1716,9 @@ func _toggle_replay_pause() -> void:
 		return
 	_replay_paused = not _replay_paused
 	if _replay_play_pause_button != null:
-		_replay_play_pause_button.text = "Play Replay" if _replay_paused else "Pause Replay"
+		_replay_play_pause_button.text = LocaleManager.translate(
+			"ui.match.play_replay" if _replay_paused else "ui.match.pause_replay"
+		)
 
 
 func _toggle_replay_speed() -> void:

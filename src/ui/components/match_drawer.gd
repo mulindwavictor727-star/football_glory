@@ -11,10 +11,10 @@ signal sub_queue_requested(out_player_id: String, in_player_id: String)
 signal sub_cancel_requested(out_player_id: String)
 
 const TAB_NAMES: Array[String] = ["tactics", "subs", "stats"]
-const TAB_LABELS: Dictionary = {
-	"tactics": "Tactics",
-	"subs": "Subs",
-	"stats": "Stats",
+const TAB_KEYS: Dictionary = {
+	"tactics": "ui.common.tactics",
+	"subs": "ui.common.subs",
+	"stats": "ui.common.stats",
 }
 
 var _active_tab: String = "tactics"
@@ -40,6 +40,8 @@ var _tactics_error_label: Label = null
 var _apply_button: ActionButton = null
 var _cancel_button: ActionButton = null
 
+var _on_pitch_label: Label = null
+var _bench_label: Label = null
 var _subs_summary_label: Label = null
 var _subs_error_label: Label = null
 var _pending_subs_box: VBoxContainer = null
@@ -49,6 +51,9 @@ var _bench_box: VBoxContainer = null
 var _selected_out_id: String = ""
 var _selected_in_id: String = ""
 var _subs_locked: bool = false
+var _last_subs_used: int = 0
+var _last_subs_max: int = 5
+var _last_subs_pending: int = 0
 
 var _stats_rows_box: VBoxContainer = null
 
@@ -57,6 +62,36 @@ func _init() -> void:
 	name = "MatchDrawer"
 	visible = false
 	_build_ui()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		retranslate()
+
+
+func retranslate() -> void:
+	for tab_name: String in TAB_NAMES:
+		var btn: ActionButton = _tab_buttons.get(tab_name)
+		if btn != null:
+			btn.text = LocaleManager.translate(str(TAB_KEYS[tab_name]))
+	if _close_button != null:
+		_close_button.text = LocaleManager.translate("ui.common.close")
+	if _apply_button != null:
+		_apply_button.text = LocaleManager.translate("ui.common.apply")
+	if _cancel_button != null:
+		_cancel_button.text = LocaleManager.translate("ui.common.cancel")
+	if _queue_sub_button != null:
+		_queue_sub_button.text = LocaleManager.translate("ui.drawer.queue_sub")
+	if _on_pitch_label != null:
+		_on_pitch_label.text = LocaleManager.translate("ui.drawer.on_pitch_select_out")
+	if _bench_label != null:
+		_bench_label.text = LocaleManager.translate("ui.drawer.bench_select_in")
+	if _subs_summary_label != null:
+		_subs_summary_label.text = LocaleManager.translate(
+			"ui.drawer.subs_summary",
+			{"used": _last_subs_used, "max": _last_subs_max, "pending": _last_subs_pending}
+		)
+	_refresh_inspector()
 
 
 func open_tab(tab_name: String) -> void:
@@ -114,8 +149,12 @@ func refresh_subs(
 			pending_out_map[sub.out_player_id] = true
 			pending_in_map[sub.in_player_id] = true
 	var max_subs: int = config.tuning.max_substitutions if config.tuning != null else 5
-	_subs_summary_label.text = (
-		"Subs Used: %d / %d  ·  Pending: %d" % [state.subs_used_home, max_subs, pending_home.size()]
+	_last_subs_used = state.subs_used_home
+	_last_subs_max = max_subs
+	_last_subs_pending = pending_home.size()
+	_subs_summary_label.text = LocaleManager.translate(
+		"ui.drawer.subs_summary",
+		{"used": _last_subs_used, "max": _last_subs_max, "pending": _last_subs_pending}
 	)
 	_rebuild_pending_subs(pending_home, config)
 
@@ -229,13 +268,13 @@ func _build_ui() -> void:
 	header.add_theme_constant_override("separation", UiTokens.SPACE_2)
 	root.add_child(header)
 	for tab_name: String in TAB_NAMES:
-		var btn: ActionButton = _make_button(TAB_LABELS[tab_name])
+		var btn: ActionButton = _make_button(LocaleManager.translate(str(TAB_KEYS[tab_name])))
 		btn.name = "DrawerTab_%s" % tab_name
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.pressed.connect(open_tab.bind(tab_name))
 		_tab_buttons[tab_name] = btn
 		header.add_child(btn)
-	_close_button = _make_button("Close")
+	_close_button = _make_button(LocaleManager.translate("ui.common.close"))
 	_close_button.name = "DrawerCloseButton"
 	_close_button.variant = ActionButton.Variant.GHOST
 	_close_button.pressed.connect(func() -> void: closed_requested.emit())
@@ -245,6 +284,7 @@ func _build_ui() -> void:
 	_build_subs_tab(root)
 	_build_stats_tab(root)
 	_refresh_tab_visibility()
+	retranslate()
 
 
 func _build_tactics_tab(root: VBoxContainer) -> void:
@@ -303,7 +343,7 @@ func _build_tactics_tab(root: VBoxContainer) -> void:
 			pills.add_child(pill)
 
 	_inspector_title = _make_label(
-		"Select an outfield or GK slot on the pitch", UiTokens.FONT_SM, UiTokens.TEXT_MUTED
+		LocaleManager.translate("ui.drawer.select_slot_hint"), UiTokens.FONT_SM, UiTokens.TEXT_MUTED
 	)
 	box.add_child(_inspector_title)
 
@@ -334,12 +374,12 @@ func _build_tactics_tab(root: VBoxContainer) -> void:
 	var actions: HBoxContainer = HBoxContainer.new()
 	actions.add_theme_constant_override("separation", UiTokens.SPACE_3)
 	box.add_child(actions)
-	_apply_button = _make_button("Apply")
+	_apply_button = _make_button(LocaleManager.translate("ui.common.apply"))
 	_apply_button.name = "ApplyTacticsButton"
 	_apply_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_apply_button.pressed.connect(_on_apply_pressed)
 	actions.add_child(_apply_button)
-	_cancel_button = _make_button("Cancel")
+	_cancel_button = _make_button(LocaleManager.translate("ui.common.cancel"))
 	_cancel_button.name = "CancelTacticsButton"
 	_cancel_button.variant = ActionButton.Variant.SECONDARY
 	_cancel_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -360,7 +400,13 @@ func _build_subs_tab(root: VBoxContainer) -> void:
 	box.add_theme_constant_override("separation", UiTokens.SPACE_3)
 	scroll.add_child(box)
 
-	_subs_summary_label = _make_label("Subs Used: 0 / 5", UiTokens.FONT_SM, UiTokens.ACCENT_GOLD)
+	_subs_summary_label = _make_label(
+		LocaleManager.translate(
+			"ui.drawer.subs_summary_short", {"used": _last_subs_used, "max": _last_subs_max}
+		),
+		UiTokens.FONT_SM,
+		UiTokens.ACCENT_GOLD
+	)
 	box.add_child(_subs_summary_label)
 
 	_subs_error_label = _make_label("", UiTokens.FONT_XS, UiTokens.STATE_DANGER)
@@ -371,18 +417,26 @@ func _build_subs_tab(root: VBoxContainer) -> void:
 	_pending_subs_box.add_theme_constant_override("separation", UiTokens.SPACE_1)
 	box.add_child(_pending_subs_box)
 
-	_queue_sub_button = _make_button("Queue Substitution")
+	_queue_sub_button = _make_button(LocaleManager.translate("ui.drawer.queue_sub"))
 	_queue_sub_button.name = "QueueSubButton"
 	_queue_sub_button.disabled = true
 	_queue_sub_button.pressed.connect(_on_queue_sub_pressed)
 	box.add_child(_queue_sub_button)
 
-	box.add_child(_make_label("ON PITCH (SELECT OUT)", UiTokens.FONT_XS, UiTokens.TEXT_MUTED))
+	_on_pitch_label = _make_label(
+		LocaleManager.translate("ui.drawer.on_pitch_select_out"),
+		UiTokens.FONT_XS,
+		UiTokens.TEXT_MUTED
+	)
+	box.add_child(_on_pitch_label)
 	_on_pitch_box = VBoxContainer.new()
 	_on_pitch_box.add_theme_constant_override("separation", UiTokens.SPACE_1)
 	box.add_child(_on_pitch_box)
 
-	box.add_child(_make_label("BENCH (SELECT IN)", UiTokens.FONT_XS, UiTokens.TEXT_MUTED))
+	_bench_label = _make_label(
+		LocaleManager.translate("ui.drawer.bench_select_in"), UiTokens.FONT_XS, UiTokens.TEXT_MUTED
+	)
+	box.add_child(_bench_label)
 	_bench_box = VBoxContainer.new()
 	_bench_box.add_theme_constant_override("separation", UiTokens.SPACE_1)
 	box.add_child(_bench_box)
@@ -461,18 +515,21 @@ func _refresh_inspector() -> void:
 		or _selected_slot_index < 0
 		or _selected_slot_index >= _draft_setup.slots.size()
 	):
-		_inspector_title.text = "Select a slot on the pitch to edit role & instructions"
+		_inspector_title.text = LocaleManager.translate("ui.drawer.select_slot_edit_hint")
 		_role_option.disabled = true
 		return
 	var slot: TacticalSlotData = _draft_setup.slots[_selected_slot_index]
 	var player: PlayerData = SquadEntry.find_player(_club, slot.player_id)
 	_inspector_title.text = (
-		"SLOT %d · %s · %s"
-		% [
-			_selected_slot_index + 1,
-			slot.position_code,
-			player.name if player != null else slot.player_id,
-		]
+		LocaleManager
+		. translate(
+			"ui.squad.slot_title",
+			{
+				"index": _selected_slot_index + 1,
+				"position": slot.position_code,
+				"player": player.name if player != null else slot.player_id,
+			}
+		)
 	)
 	_syncing_controls = true
 	_role_option.disabled = false
@@ -609,7 +666,7 @@ func _rebuild_pending_subs(
 		)
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(lbl)
-		var cancel_btn: ActionButton = _make_button("Cancel")
+		var cancel_btn: ActionButton = _make_button(LocaleManager.translate("ui.common.cancel"))
 		cancel_btn.variant = ActionButton.Variant.DANGER
 		cancel_btn.pressed.connect(func() -> void: sub_cancel_requested.emit(sub.out_player_id))
 		row.add_child(cancel_btn)
@@ -631,7 +688,9 @@ func _rebuild_on_pitch_list(
 		var is_pending: bool = pending_out_map.has(player.player_id)
 		var pos_code: String = str(pos_by_id.get(player.player_id, player.role_group))
 		var name_text: String = _player_name(config.home_club, player.player_id)
-		var suffix: String = " [PENDING]" if is_pending else ""
+		var suffix: String = (
+			" " + LocaleManager.translate("ui.common.pending_tag") if is_pending else ""
+		)
 		var btn: ActionButton = _make_button(
 			(
 				"#%d %s · %s · %d%%%s"
@@ -665,7 +724,9 @@ func _rebuild_bench_list(
 		if player == null:
 			continue
 		var is_pending: bool = pending_in_map.has(bench_id)
-		var suffix: String = " [PENDING]" if is_pending else ""
+		var suffix: String = (
+			" " + LocaleManager.translate("ui.common.pending_tag") if is_pending else ""
+		)
 		var btn: ActionButton = _make_button(
 			"#%d %s · %s%s" % [player.shirt_number, player.name, player.natural_position, suffix]
 		)
@@ -755,6 +816,7 @@ func _player_name(club: ClubData, player_id: String) -> String:
 
 func _make_label(text_val: String, font_size: int, color: Color) -> Label:
 	var lbl: Label = Label.new()
+	lbl.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	lbl.text = text_val
 	lbl.add_theme_font_size_override("font_size", font_size)
 	lbl.add_theme_color_override("font_color", color)
@@ -769,5 +831,6 @@ func _clear_children(container: Node) -> void:
 
 func _make_button(text_val: String) -> ActionButton:
 	var btn: ActionButton = ActionButton.new()
+	btn.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	btn.text = text_val
 	return btn

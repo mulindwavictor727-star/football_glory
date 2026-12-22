@@ -1,3 +1,4 @@
+# gdlint: disable=max-file-lines
 class_name SquadTacticsScreen
 extends Control
 
@@ -249,6 +250,7 @@ func _connect_view_signals() -> void:
 	_view.delete_pressed.connect(_on_delete_pressed)
 	_view.reset_pressed.connect(_on_reset_pressed)
 	_view.discard_confirmed.connect(_on_discard_confirmed)
+	_view.language_selected.connect(_on_language_selected)
 	_view.pitch_slot_selected.connect(_on_pitch_slot_selected)
 	_view.pitch_anchor_changed.connect(_on_slot_anchor_changed)
 	_view.inspector_role_selected.connect(_on_inspector_role_selected)
@@ -278,6 +280,19 @@ func _on_palette_changed(palette: ClubThemePalette) -> void:
 		_view.apply_palette(palette)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		if _view != null:
+			_view.retranslate()
+		if _session != null:
+			_rebuild_squad_lists()
+			_refresh_inspector()
+
+
+func _on_language_selected(locale: String) -> void:
+	LocaleManager.apply_locale(locale, _save_repository)
+
+
 # ---------------------------------------------------------------------------
 # Responsive layout
 # ---------------------------------------------------------------------------
@@ -291,6 +306,8 @@ func _apply_responsive_mode() -> void:
 		return
 	_layout_initialized = true
 	_narrow_mode = narrow
+	if _view != null:
+		_view.set_narrow_touch_heights(narrow)
 	if narrow:
 		_tab_bar.visible = true
 		_narrow_host.visible = true
@@ -371,14 +388,22 @@ func _rebuild_squad_lists() -> void:
 		if not used_ids.has(player.id):
 			_reserve_ids.append(player.id)
 
-	_squad_box.add_child(_make_label("STARTING XI", UiTokens.FONT_XS, UiTokens.TEXT_MUTED))
+	_squad_box.add_child(
+		_make_label(
+			LocaleManager.translate("ui.squad.starting_xi"), UiTokens.FONT_XS, UiTokens.TEXT_MUTED
+		)
+	)
 	for slot: TacticalSlotData in _session.home_setup.slots:
 		_squad_box.add_child(
 			_make_entry_button(
 				SquadEntry.slot_entry(slot.slot_index), SquadEntry.entry_text(club, slot)
 			)
 		)
-	_squad_box.add_child(_make_label("BENCH", UiTokens.FONT_XS, UiTokens.TEXT_MUTED))
+	_squad_box.add_child(
+		_make_label(
+			LocaleManager.translate("ui.squad.bench"), UiTokens.FONT_XS, UiTokens.TEXT_MUTED
+		)
+	)
 	for index: int in range(_session.home_setup.bench_player_ids.size()):
 		_squad_box.add_child(
 			_make_entry_button(
@@ -387,7 +412,11 @@ func _rebuild_squad_lists() -> void:
 			)
 		)
 	if not _reserve_ids.is_empty():
-		_squad_box.add_child(_make_label("RESERVES", UiTokens.FONT_XS, UiTokens.TEXT_MUTED))
+		_squad_box.add_child(
+			_make_label(
+				LocaleManager.translate("ui.squad.reserves"), UiTokens.FONT_XS, UiTokens.TEXT_MUTED
+			)
+		)
 		for reserve_id: String in _reserve_ids:
 			_squad_box.add_child(
 				_make_entry_button(
@@ -452,12 +481,15 @@ func _refresh_inspector() -> void:
 		_club_by_id(_session.home_club_id), slot.player_id
 	)
 	var title: String = (
-		"SLOT %d · %s · %s"
-		% [
-			slot_index + 1,
-			slot.position_code,
-			player.name if player != null else slot.player_id,
-		]
+		LocaleManager
+		. translate(
+			"ui.squad.slot_title",
+			{
+				"index": slot_index + 1,
+				"position": slot.position_code,
+				"player": player.name if player != null else slot.player_id,
+			}
+		)
 	)
 	var roles: Array = ROLE_CATALOG.get(slot.position_code, [slot.role_id])
 	var formation: FormationData = _registry.get_formation(_session.home_setup.formation_id)
@@ -796,7 +828,9 @@ func _on_save_copy_pressed() -> void:
 		return
 	var base_name: String = _setup_name_input.text.strip_edges()
 	if base_name.is_empty():
-		base_name = _session.home_setup.name + " Copy"
+		base_name = (
+			"%s %s" % [_session.home_setup.name, LocaleManager.translate("ui.common.copy_suffix")]
+		)
 	var copy: TacticalSetupData = _session.home_setup.clone()
 	copy.id = _unique_custom_id(SquadTacticsView.slugify(base_name))
 	copy.name = base_name
@@ -804,7 +838,11 @@ func _on_save_copy_pressed() -> void:
 	copy.club_id = _session.home_club_id
 	var result: SaveResultData = _save_repository.save_tactic(copy)
 	if not result.errors.is_empty():
-		_show_error("Could not save setup: %s" % ", ".join(result.errors))
+		_show_error(
+			LocaleManager.translate(
+				"ui.errors.could_not_save", {"detail": ", ".join(result.errors)}
+			)
+		)
 		return
 	_session.home_setup = copy
 	_session.base_home_setup = copy.clone()
@@ -820,7 +858,11 @@ func _on_overwrite_pressed() -> void:
 		return
 	var result: SaveResultData = _save_repository.save_tactic(_session.home_setup)
 	if not result.errors.is_empty():
-		_show_error("Could not overwrite setup: %s" % ", ".join(result.errors))
+		_show_error(
+			LocaleManager.translate(
+				"ui.errors.could_not_overwrite", {"detail": ", ".join(result.errors)}
+			)
+		)
 		return
 	_session.base_home_setup = _session.home_setup.clone()
 	_session.home_dirty = false
@@ -831,7 +873,9 @@ func _on_delete_pressed() -> void:
 	if _session == null or not _session.home_setup.is_custom:
 		return
 	if not _save_repository.delete_tactic(_session.home_setup.id):
-		_show_error("Could not delete setup %s" % _session.home_setup.id)
+		_show_error(
+			LocaleManager.translate("ui.errors.could_not_delete", {"id": _session.home_setup.id})
+		)
 		return
 	var default_setup: TacticalSetupData = _default_setup_for(_session.home_club_id)
 	if default_setup == null:
@@ -901,7 +945,9 @@ func _unique_custom_id(slug: String) -> String:
 func _show_warnings(warnings: Array[String]) -> void:
 	if warnings.is_empty():
 		return
-	_warning_label.text = "Save warnings: %s" % "; ".join(warnings)
+	_warning_label.text = LocaleManager.translate(
+		"ui.errors.save_warnings", {"detail": "; ".join(warnings)}
+	)
 	_warning_banner.visible = true
 
 
@@ -916,12 +962,12 @@ func _on_kickoff_pressed() -> void:
 	_error_label.visible = false
 	var seed: int = _parse_seed()
 	if seed < 0:
-		_show_error("Seed must be a positive whole number (leave blank for random).")
+		_show_error(LocaleManager.translate("ui.errors.seed_invalid"))
 		return
 	var home_club: ClubData = _club_by_id(_session.home_club_id)
 	var away_club: ClubData = _club_by_id(_session.away_club_id)
 	if home_club == null or away_club == null:
-		_show_error("Select a home and away club before kickoff.")
+		_show_error(LocaleManager.translate("ui.errors.select_clubs"))
 		return
 	var home_formation: FormationData = _registry.get_formation(_session.home_setup.formation_id)
 	var away_formation: FormationData = _registry.get_formation(_session.away_setup.formation_id)
@@ -936,7 +982,11 @@ func _on_kickoff_pressed() -> void:
 		away_formation
 	)
 	if not result.errors.is_empty():
-		_show_error("Cannot kick off: %s" % "; ".join(result.errors))
+		_show_error(
+			LocaleManager.translate(
+				"ui.errors.cannot_kickoff", {"detail": "; ".join(result.errors)}
+			)
+		)
 		return
 	_session.master_seed = seed
 	_session.seed_text = _seed_input.text.strip_edges()

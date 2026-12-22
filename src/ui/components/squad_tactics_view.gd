@@ -19,6 +19,7 @@ signal overwrite_pressed
 signal delete_pressed
 signal reset_pressed
 signal discard_confirmed
+signal language_selected(locale: String)
 signal pitch_slot_selected(slot_index: int)
 signal pitch_anchor_changed(slot_index: int, anchor: Vector2)
 signal inspector_role_selected(role_id: String)
@@ -49,11 +50,16 @@ const SLIDER_LABELS: Dictionary = {
 	"defensive_line": "DEF LINE",
 	"compactness": "COMPACT",
 }
-const NARROW_TAB_LABELS: Array[String] = ["Squad", "Pitch", "Tactics"]
+const NARROW_TAB_KEYS: Array[String] = [
+	"ui.common.squad",
+	"ui.common.pitch",
+	"ui.common.tactics",
+]
 
 var home_option: OptionButton = null
 var away_option: OptionButton = null
 var away_setup_option: OptionButton = null
+var language_option: OptionButton = null
 var seed_input: LineEdit = null
 var kickoff_button: ActionButton = null
 var error_label: Label = null
@@ -80,6 +86,23 @@ var delete_button: ActionButton = null
 var reset_button: ActionButton = null
 var slider_pills: Dictionary = {}
 
+var _home_label: Label = null
+var _away_label: Label = null
+var _away_setup_label: Label = null
+var _seed_label: Label = null
+var _language_label: Label = null
+var _dismiss_button: ActionButton = null
+var _squad_panel_title: Label = null
+var _pitch_panel_title: Label = null
+var _tactics_panel_title: Label = null
+var _pitch_hint_label: Label = null
+var _team_tactics_label: Label = null
+var _tactical_setup_label: Label = null
+var _confirm_title_label: Label = null
+var _confirm_body_label: Label = null
+var _confirm_discard_button: ActionButton = null
+var _confirm_keep_button: ActionButton = null
+var _syncing_pickers: bool = false
 var _palette: ClubThemePalette = null
 var _accent_buttons: Array[ActionButton] = []
 
@@ -88,6 +111,103 @@ func build() -> void:
 	_build_match_bar()
 	_build_warning_banner()
 	_build_stage()
+	retranslate()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		retranslate()
+
+
+func retranslate() -> void:
+	if _home_label != null:
+		_home_label.text = LocaleManager.translate("ui.squad.home")
+	if _away_label != null:
+		_away_label.text = LocaleManager.translate("ui.squad.away")
+	if _away_setup_label != null:
+		_away_setup_label.text = LocaleManager.translate("ui.squad.away_setup")
+	if _seed_label != null:
+		_seed_label.text = LocaleManager.translate("ui.squad.seed")
+	if _language_label != null:
+		_language_label.text = LocaleManager.translate("ui.common.language")
+	if seed_input != null:
+		seed_input.placeholder_text = LocaleManager.translate("ui.squad.seed_placeholder")
+	if kickoff_button != null:
+		kickoff_button.text = LocaleManager.translate("ui.squad.kickoff")
+	if dirty_label != null:
+		dirty_label.text = LocaleManager.translate("ui.squad.unsaved_changes")
+	if _dismiss_button != null:
+		_dismiss_button.text = LocaleManager.translate("ui.common.dismiss")
+	for index: int in range(mini(tab_buttons.size(), NARROW_TAB_KEYS.size())):
+		tab_buttons[index].text = LocaleManager.translate(NARROW_TAB_KEYS[index])
+	if _squad_panel_title != null:
+		_squad_panel_title.text = LocaleManager.translate("ui.squad.panel_squad")
+	if _pitch_panel_title != null:
+		_pitch_panel_title.text = LocaleManager.translate("ui.squad.panel_pitch")
+	if _tactics_panel_title != null:
+		_tactics_panel_title.text = LocaleManager.translate("ui.squad.panel_tactics")
+	if _pitch_hint_label != null:
+		_pitch_hint_label.text = LocaleManager.translate("ui.squad.pitch_hint")
+	if _team_tactics_label != null:
+		_team_tactics_label.text = LocaleManager.translate("ui.squad.team_tactics")
+	if _tactical_setup_label != null:
+		_tactical_setup_label.text = LocaleManager.translate("ui.squad.tactical_setup")
+	if setup_name_input != null:
+		setup_name_input.placeholder_text = LocaleManager.translate(
+			"ui.squad.setup_name_placeholder"
+		)
+	if save_copy_button != null:
+		save_copy_button.text = LocaleManager.translate("ui.squad.save_copy")
+	if overwrite_button != null:
+		overwrite_button.text = LocaleManager.translate("ui.squad.overwrite")
+	if delete_button != null:
+		delete_button.text = LocaleManager.translate("ui.common.delete")
+	if reset_button != null:
+		reset_button.text = LocaleManager.translate("ui.common.reset")
+	if _confirm_title_label != null:
+		_confirm_title_label.text = LocaleManager.translate("ui.squad.confirm_title")
+	if _confirm_body_label != null:
+		_confirm_body_label.text = LocaleManager.translate("ui.squad.confirm_body")
+	if _confirm_discard_button != null:
+		_confirm_discard_button.text = LocaleManager.translate("ui.squad.discard_switch")
+	if _confirm_keep_button != null:
+		_confirm_keep_button.text = LocaleManager.translate("ui.squad.keep_editing")
+	sync_language_picker()
+
+
+func sync_language_picker() -> void:
+	if language_option == null:
+		return
+	_syncing_pickers = true
+	LocaleManager.sync_language_picker(language_option)
+	_syncing_pickers = false
+
+
+func set_narrow_touch_heights(narrow: bool) -> void:
+	var min_height: float = 44.0 if narrow else 36.0
+	for ctrl: Control in [
+		home_option,
+		away_option,
+		away_setup_option,
+		seed_input,
+		language_option,
+		kickoff_button,
+		_dismiss_button,
+		save_copy_button,
+		overwrite_button,
+		delete_button,
+		reset_button,
+	]:
+		if ctrl != null:
+			ctrl.custom_minimum_size = Vector2(ctrl.custom_minimum_size.x, min_height)
+
+
+func _on_language_item_selected(index: int) -> void:
+	if _syncing_pickers or language_option == null or index < 0:
+		return
+	var code: String = str(language_option.get_item_metadata(index))
+	if not code.is_empty():
+		language_selected.emit(code)
 
 
 func apply_palette(palette: ClubThemePalette) -> void:
@@ -103,6 +223,7 @@ func apply_palette(palette: ClubThemePalette) -> void:
 
 func make_label(text: String, font_size: int, color: Color) -> Label:
 	var label: Label = Label.new()
+	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	label.text = text
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
@@ -111,6 +232,7 @@ func make_label(text: String, font_size: int, color: Color) -> Label:
 
 func make_button(text: String) -> ActionButton:
 	var button: ActionButton = ActionButton.new()
+	button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	button.text = text
 	button.apply_palette(_palette if _palette != null else ClubThemePalette.new())
 	_accent_buttons.append(button)
@@ -132,6 +254,7 @@ func make_panel(node_name: String, title_text: String) -> PanelCard:
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	margin.add_child(box)
 	var title: Label = make_label(title_text, UiTokens.FONT_XS, UiTokens.TEXT_MUTED)
+	title.name = "TitleLabel"
 	box.add_child(title)
 	return panel
 
@@ -250,49 +373,83 @@ func _build_match_bar() -> void:
 	var bar: PanelCard = PanelCard.new()
 	bar.name = "MatchBar"
 	add_child(bar)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", UiTokens.SPACE_3)
+	var row: HFlowContainer = HFlowContainer.new()
+	row.name = "MatchBarFlow"
+	row.add_theme_constant_override("h_separation", UiTokens.SPACE_3)
+	row.add_theme_constant_override("v_separation", UiTokens.SPACE_2)
 	bar.add_child(row)
 
-	row.add_child(make_label("HOME", UiTokens.FONT_XS, UiTokens.TEXT_MUTED))
+	_home_label = make_label(
+		LocaleManager.translate("ui.squad.home"), UiTokens.FONT_XS, UiTokens.TEXT_MUTED
+	)
+	row.add_child(_home_label)
 	home_option = OptionButton.new()
 	home_option.name = "HomeClubOption"
-	home_option.custom_minimum_size = Vector2(160.0, 36.0)
+	home_option.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	home_option.custom_minimum_size = Vector2(150.0, 36.0)
 	home_option.item_selected.connect(home_club_selected.emit)
 	row.add_child(home_option)
 
-	row.add_child(make_label("AWAY", UiTokens.FONT_XS, UiTokens.TEXT_MUTED))
+	_away_label = make_label(
+		LocaleManager.translate("ui.squad.away"), UiTokens.FONT_XS, UiTokens.TEXT_MUTED
+	)
+	row.add_child(_away_label)
 	away_option = OptionButton.new()
 	away_option.name = "AwayClubOption"
-	away_option.custom_minimum_size = Vector2(160.0, 36.0)
+	away_option.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	away_option.custom_minimum_size = Vector2(150.0, 36.0)
 	away_option.item_selected.connect(away_club_selected.emit)
 	row.add_child(away_option)
 
-	row.add_child(make_label("AWAY SETUP", UiTokens.FONT_XS, UiTokens.TEXT_MUTED))
+	_away_setup_label = make_label(
+		LocaleManager.translate("ui.squad.away_setup"), UiTokens.FONT_XS, UiTokens.TEXT_MUTED
+	)
+	row.add_child(_away_setup_label)
 	away_setup_option = OptionButton.new()
 	away_setup_option.name = "AwaySetupOption"
-	away_setup_option.custom_minimum_size = Vector2(180.0, 36.0)
+	away_setup_option.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	away_setup_option.custom_minimum_size = Vector2(170.0, 36.0)
 	away_setup_option.item_selected.connect(away_setup_selected.emit)
 	row.add_child(away_setup_option)
 
-	row.add_child(make_label("SEED", UiTokens.FONT_XS, UiTokens.TEXT_MUTED))
+	_seed_label = make_label(
+		LocaleManager.translate("ui.squad.seed"), UiTokens.FONT_XS, UiTokens.TEXT_MUTED
+	)
+	row.add_child(_seed_label)
 	seed_input = LineEdit.new()
 	seed_input.name = "SeedInput"
+	seed_input.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	seed_input.custom_minimum_size = Vector2(90.0, 36.0)
-	seed_input.placeholder_text = "random"
+	seed_input.placeholder_text = LocaleManager.translate("ui.squad.seed_placeholder")
 	row.add_child(seed_input)
 
-	kickoff_button = make_button("KICKOFF")
+	_language_label = make_label(
+		LocaleManager.translate("ui.common.language"), UiTokens.FONT_XS, UiTokens.TEXT_MUTED
+	)
+	row.add_child(_language_label)
+	language_option = OptionButton.new()
+	language_option.name = "LanguageOption"
+	language_option.custom_minimum_size = Vector2(110.0, 36.0)
+	LocaleManager.populate_language_picker(language_option)
+	language_option.item_selected.connect(_on_language_item_selected)
+	row.add_child(language_option)
+
+	kickoff_button = make_button(LocaleManager.translate("ui.squad.kickoff"))
 	kickoff_button.name = "KickoffButton"
 	kickoff_button.pressed.connect(kickoff_pressed.emit)
 	row.add_child(kickoff_button)
 
 	error_label = make_label("", UiTokens.FONT_SM, UiTokens.STATE_DANGER)
 	error_label.name = "ErrorLabel"
+	error_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	error_label.visible = false
 	row.add_child(error_label)
 
-	dirty_label = make_label("UNSAVED CHANGES", UiTokens.FONT_XS, UiTokens.STATE_WARNING)
+	dirty_label = make_label(
+		LocaleManager.translate("ui.squad.unsaved_changes"),
+		UiTokens.FONT_XS,
+		UiTokens.STATE_WARNING
+	)
 	dirty_label.name = "DirtyLabel"
 	dirty_label.visible = false
 	row.add_child(dirty_label)
@@ -323,12 +480,13 @@ func _build_warning_banner() -> void:
 	row.add_theme_constant_override("separation", UiTokens.SPACE_3)
 	warning_banner.add_child(row)
 	warning_label = make_label("", UiTokens.FONT_SM, UiTokens.TEXT_PRIMARY)
+	warning_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	warning_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(warning_label)
-	var dismiss: ActionButton = make_button("DISMISS")
-	dismiss.variant = ActionButton.Variant.GHOST
-	dismiss.pressed.connect(func() -> void: warning_banner.visible = false)
-	row.add_child(dismiss)
+	_dismiss_button = make_button(LocaleManager.translate("ui.common.dismiss"))
+	_dismiss_button.variant = ActionButton.Variant.GHOST
+	_dismiss_button.pressed.connect(func() -> void: warning_banner.visible = false)
+	row.add_child(_dismiss_button)
 
 
 func _build_stage() -> void:
@@ -337,9 +495,9 @@ func _build_stage() -> void:
 	tab_bar.add_theme_constant_override("separation", UiTokens.SPACE_2)
 	tab_bar.visible = false
 	add_child(tab_bar)
-	for index: int in range(NARROW_TAB_LABELS.size()):
+	for index: int in range(NARROW_TAB_KEYS.size()):
 		var tab_index: int = index
-		var button: ActionButton = make_button(NARROW_TAB_LABELS[index])
+		var button: ActionButton = make_button(LocaleManager.translate(NARROW_TAB_KEYS[index]))
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.custom_minimum_size = Vector2(0.0, 44.0)
 		button.pressed.connect(narrow_tab_selected.emit.bind(tab_index))
@@ -370,7 +528,8 @@ func _build_stage() -> void:
 
 
 func _build_squad_panel() -> PanelCard:
-	var panel: PanelCard = make_panel("SquadPanel", "SQUAD")
+	var panel: PanelCard = make_panel("SquadPanel", LocaleManager.translate("ui.squad.panel_squad"))
+	_squad_panel_title = panel_box(panel).get_node("TitleLabel") as Label
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.name = "SquadScroll"
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -385,7 +544,8 @@ func _build_squad_panel() -> PanelCard:
 
 
 func _build_pitch_panel() -> PanelCard:
-	var panel: PanelCard = make_panel("PitchPanel", "TACTICS PITCH")
+	var panel: PanelCard = make_panel("PitchPanel", LocaleManager.translate("ui.squad.panel_pitch"))
+	_pitch_panel_title = panel_box(panel).get_node("TitleLabel") as Label
 	var box: VBoxContainer = panel_box(panel)
 	pitch_control = TacticsPitchControl.new()
 	pitch_control.name = "TacticsPitch"
@@ -394,18 +554,19 @@ func _build_pitch_panel() -> PanelCard:
 	pitch_control.slot_selected.connect(pitch_slot_selected.emit)
 	pitch_control.slot_anchor_changed.connect(pitch_anchor_changed.emit)
 	box.add_child(pitch_control)
-	var hint: Label = make_label(
-		"Click a slot to inspect it. Drag outfield slots to reshape; the keeper stays locked.",
-		UiTokens.FONT_XS,
-		UiTokens.TEXT_MUTED
+	_pitch_hint_label = make_label(
+		LocaleManager.translate("ui.squad.pitch_hint"), UiTokens.FONT_XS, UiTokens.TEXT_MUTED
 	)
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(hint)
+	_pitch_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(_pitch_hint_label)
 	return panel
 
 
 func _build_tactics_panel() -> PanelCard:
-	var panel: PanelCard = make_panel("TacticsPanel", "TACTICS")
+	var panel: PanelCard = make_panel(
+		"TacticsPanel", LocaleManager.translate("ui.squad.panel_tactics")
+	)
+	_tactics_panel_title = panel_box(panel).get_node("TitleLabel") as Label
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -418,11 +579,15 @@ func _build_tactics_panel() -> PanelCard:
 	box.add_child(make_label("FORMATION", UiTokens.FONT_XS, UiTokens.TEXT_MUTED))
 	formation_option = OptionButton.new()
 	formation_option.name = "FormationOption"
+	formation_option.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	formation_option.custom_minimum_size = Vector2(0.0, 36.0)
 	formation_option.item_selected.connect(formation_selected.emit)
 	box.add_child(formation_option)
 
-	box.add_child(make_label("TEAM TACTICS", UiTokens.FONT_XS, UiTokens.TEXT_MUTED))
+	_team_tactics_label = make_label(
+		LocaleManager.translate("ui.squad.team_tactics"), UiTokens.FONT_XS, UiTokens.TEXT_MUTED
+	)
+	box.add_child(_team_tactics_label)
 	sliders_box = VBoxContainer.new()
 	sliders_box.name = "SlidersBox"
 	sliders_box.add_theme_constant_override("separation", UiTokens.SPACE_2)
@@ -445,31 +610,37 @@ func _build_tactics_panel() -> PanelCard:
 	var setup_box: VBoxContainer = VBoxContainer.new()
 	setup_box.add_theme_constant_override("separation", UiTokens.SPACE_2)
 	setup_panel.add_child(setup_box)
-	setup_box.add_child(make_label("TACTICAL SETUP", UiTokens.FONT_XS, UiTokens.TEXT_MUTED))
+	_tactical_setup_label = make_label(
+		LocaleManager.translate("ui.squad.tactical_setup"), UiTokens.FONT_XS, UiTokens.TEXT_MUTED
+	)
+	setup_box.add_child(_tactical_setup_label)
 	setup_option = OptionButton.new()
 	setup_option.name = "HomeSetupOption"
+	setup_option.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	setup_option.custom_minimum_size = Vector2(0.0, 36.0)
 	setup_option.item_selected.connect(home_setup_selected.emit)
 	setup_box.add_child(setup_option)
 	setup_name_input = LineEdit.new()
 	setup_name_input.name = "SetupNameInput"
-	setup_name_input.placeholder_text = "custom setup name"
+	setup_name_input.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	setup_name_input.placeholder_text = LocaleManager.translate("ui.squad.setup_name_placeholder")
 	setup_name_input.custom_minimum_size = Vector2(0.0, 36.0)
 	setup_box.add_child(setup_name_input)
-	var save_row: HBoxContainer = HBoxContainer.new()
-	save_row.add_theme_constant_override("separation", UiTokens.SPACE_2)
+	var save_row: HFlowContainer = HFlowContainer.new()
+	save_row.add_theme_constant_override("h_separation", UiTokens.SPACE_2)
+	save_row.add_theme_constant_override("v_separation", UiTokens.SPACE_2)
 	setup_box.add_child(save_row)
-	save_copy_button = make_button("SAVE COPY")
+	save_copy_button = make_button(LocaleManager.translate("ui.squad.save_copy"))
 	save_copy_button.pressed.connect(save_copy_pressed.emit)
 	save_row.add_child(save_copy_button)
-	overwrite_button = make_button("OVERWRITE")
+	overwrite_button = make_button(LocaleManager.translate("ui.squad.overwrite"))
 	overwrite_button.pressed.connect(overwrite_pressed.emit)
 	save_row.add_child(overwrite_button)
-	delete_button = make_button("DELETE")
+	delete_button = make_button(LocaleManager.translate("ui.common.delete"))
 	delete_button.variant = ActionButton.Variant.DANGER
 	delete_button.pressed.connect(delete_pressed.emit)
 	save_row.add_child(delete_button)
-	reset_button = make_button("RESET")
+	reset_button = make_button(LocaleManager.translate("ui.common.reset"))
 	reset_button.variant = ActionButton.Variant.SECONDARY
 	reset_button.pressed.connect(reset_pressed.emit)
 	setup_box.add_child(reset_button)
@@ -523,29 +694,30 @@ func build_confirm_overlay(on_discard: Callable, on_keep: Callable) -> Control:
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", UiTokens.SPACE_4)
 	margin.add_child(box)
-	var title: Label = make_label("UNSAVED TACTIC CHANGES", UiTokens.FONT_LG, UiTokens.ACCENT_GOLD)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
-	var body: Label = make_label(
-		"You have unsaved changes. Discard them and switch, or keep editing?",
-		UiTokens.FONT_SM,
-		UiTokens.TEXT_MUTED
+	_confirm_title_label = make_label(
+		LocaleManager.translate("ui.squad.confirm_title"), UiTokens.FONT_LG, UiTokens.ACCENT_GOLD
 	)
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(body)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", UiTokens.SPACE_3)
+	_confirm_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(_confirm_title_label)
+	_confirm_body_label = make_label(
+		LocaleManager.translate("ui.squad.confirm_body"), UiTokens.FONT_SM, UiTokens.TEXT_MUTED
+	)
+	_confirm_body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_confirm_body_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(_confirm_body_label)
+	var row: HFlowContainer = HFlowContainer.new()
+	row.alignment = FlowContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("h_separation", UiTokens.SPACE_3)
+	row.add_theme_constant_override("v_separation", UiTokens.SPACE_2)
 	box.add_child(row)
-	var discard: ActionButton = make_button("DISCARD AND SWITCH")
-	discard.variant = ActionButton.Variant.DANGER
-	discard.name = "DiscardButton"
-	discard.pressed.connect(on_discard)
-	row.add_child(discard)
-	var keep: ActionButton = make_button("KEEP EDITING")
-	keep.variant = ActionButton.Variant.SECONDARY
-	keep.name = "KeepEditingButton"
-	keep.pressed.connect(on_keep)
-	row.add_child(keep)
+	_confirm_discard_button = make_button(LocaleManager.translate("ui.squad.discard_switch"))
+	_confirm_discard_button.variant = ActionButton.Variant.DANGER
+	_confirm_discard_button.name = "DiscardButton"
+	_confirm_discard_button.pressed.connect(on_discard)
+	row.add_child(_confirm_discard_button)
+	_confirm_keep_button = make_button(LocaleManager.translate("ui.squad.keep_editing"))
+	_confirm_keep_button.variant = ActionButton.Variant.SECONDARY
+	_confirm_keep_button.name = "KeepEditingButton"
+	_confirm_keep_button.pressed.connect(on_keep)
+	row.add_child(_confirm_keep_button)
 	return overlay
