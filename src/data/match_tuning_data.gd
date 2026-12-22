@@ -50,6 +50,8 @@ var goal_kick_speed_mps: float = 20.5
 var corner_opponent_clearance_m: float = 9.15
 var throw_in_opponent_clearance_m: float = 2.0
 var goal_kick_spot_offset_m: float = 5.5
+var ai_sub_minute_ratio: float = 0.67
+var ai_sub_stamina_threshold: float = 40.0
 var ext: Dictionary = {}
 
 
@@ -104,6 +106,8 @@ func from_dict(data: Dictionary) -> MatchTuningData:
 	corner_opponent_clearance_m = _float_field(data, "corner_opponent_clearance_m", 9.15)
 	throw_in_opponent_clearance_m = _float_field(data, "throw_in_opponent_clearance_m", 2.0)
 	goal_kick_spot_offset_m = _float_field(data, "goal_kick_spot_offset_m", 5.5)
+	ai_sub_minute_ratio = _float_field(data, "ai_sub_minute_ratio", 0.67)
+	ai_sub_stamina_threshold = _float_field(data, "ai_sub_stamina_threshold", 40.0)
 	var ext_value: Variant = data.get("ext", {})
 	ext = ext_value.duplicate(true) if ext_value is Dictionary else {}
 	return self
@@ -170,6 +174,8 @@ func to_dict() -> Dictionary:
 		"corner_opponent_clearance_m": corner_opponent_clearance_m,
 		"throw_in_opponent_clearance_m": throw_in_opponent_clearance_m,
 		"goal_kick_spot_offset_m": goal_kick_spot_offset_m,
+		"ai_sub_minute_ratio": ai_sub_minute_ratio,
+		"ai_sub_stamina_threshold": ai_sub_stamina_threshold,
 		"ext": ext.duplicate(true),
 	}
 

@@ -1,6 +1,18 @@
 class_name TacticalSetupData
 extends RefCounted
 
+const ROLE_CATALOG: Dictionary = {
+	"GK": ["gk"],
+	"CB": ["cb", "ball_playing_cb"],
+	"FB": ["fb", "wing_back"],
+	"DM": ["dm"],
+	"CM": ["cm", "box_to_box", "am"],
+	"AM": ["am", "inside_forward"],
+	"W": ["winger", "inside_forward", "wing_back"],
+	"ST": ["striker", "target_forward", "inside_forward"],
+}
+const MUTUALLY_EXCLUSIVE_FLAGS: Array[String] = ["stay_back", "get_forward"]
+
 var schema_version: int = 1
 var id: String = ""
 var name: String = ""

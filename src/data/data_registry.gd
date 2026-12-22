@@ -605,6 +605,10 @@ func _validate_tuning(tuning: MatchTuningData) -> Array[String]:
 		errors.append("match tuning has invalid set piece opponent clearance")
 	if tuning.goal_kick_spot_offset_m < 1.0 or tuning.goal_kick_spot_offset_m > 16.5:
 		errors.append("match tuning has invalid goal kick spot offset")
+	if tuning.ai_sub_minute_ratio < 0.0 or tuning.ai_sub_minute_ratio > 1.0:
+		errors.append("match tuning has invalid ai sub minute ratio")
+	if tuning.ai_sub_stamina_threshold < 0.0 or tuning.ai_sub_stamina_threshold > 100.0:
+		errors.append("match tuning has invalid ai sub stamina threshold")
 	return errors
 
 

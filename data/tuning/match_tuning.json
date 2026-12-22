@@ -48,5 +48,7 @@
   "corner_opponent_clearance_m": 9.15,
   "throw_in_opponent_clearance_m": 2.0,
   "goal_kick_spot_offset_m": 5.5,
+  "ai_sub_minute_ratio": 0.67,
+  "ai_sub_stamina_threshold": 40.0,
   "ext": {}
 }

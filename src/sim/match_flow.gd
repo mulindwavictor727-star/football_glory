@@ -140,6 +140,12 @@ func get_half_number() -> int:
 	return _half_number
 
 
+func allocate_event_id() -> int:
+	var event_id: int = _next_event_id
+	_next_event_id += 1
+	return event_id
+
+
 func _create_event(
 	state: MatchStateData,
 	event_type: String,
@@ -148,8 +154,7 @@ func _create_event(
 	pitch_pos: Vector2 = Vector2.ZERO
 ) -> MatchEventData:
 	var event: MatchEventData = MatchEventData.new()
-	event.event_id = _next_event_id
-	_next_event_id += 1
+	event.event_id = allocate_event_id()
 	event.tick_index = state.tick_index
 	event.match_minute = int(
 		floor((float(_half_number - 1) * _half_duration_sec + state.clock_seconds) / 60.0)

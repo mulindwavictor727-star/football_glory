@@ -8,17 +8,8 @@ extends Control
 
 signal launch_match_requested(session: MatchSessionData, config: MatchConfigData)
 
-const ROLE_CATALOG: Dictionary = {
-	"GK": ["gk"],
-	"CB": ["cb", "ball_playing_cb"],
-	"FB": ["fb", "wing_back"],
-	"DM": ["dm"],
-	"CM": ["cm", "box_to_box", "am"],
-	"AM": ["am", "inside_forward"],
-	"W": ["winger", "inside_forward", "wing_back"],
-	"ST": ["striker", "target_forward", "inside_forward"],
-}
-const MUTUALLY_EXCLUSIVE_FLAGS: Array[String] = ["stay_back", "get_forward"]
+const ROLE_CATALOG: Dictionary = TacticalSetupData.ROLE_CATALOG
+const MUTUALLY_EXCLUSIVE_FLAGS: Array[String] = TacticalSetupData.MUTUALLY_EXCLUSIVE_FLAGS
 const SEED_MAX: int = 2147483646
 
 var save_root_dir: String = "user://"

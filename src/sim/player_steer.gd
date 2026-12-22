@@ -31,6 +31,21 @@ const RECOVERY_ATTR_PER_POINT: float = 0.003
 var _attr_cache: Dictionary = {}
 
 
+func register_player_attrs(source_player: PlayerData) -> void:
+	if source_player != null and not source_player.id.is_empty():
+		_attr_cache[source_player.id] = source_player.outfield_attrs
+
+
+static func role_group_for_code(position_code: String) -> String:
+	if position_code == "GK":
+		return "GK"
+	if position_code in ["CB", "FB", "DEF"]:
+		return "DEF"
+	if position_code in ["ST", "CF", "FWD"]:
+		return "FWD"
+	return "MID"
+
+
 func create_players(config: MatchConfigData, half_number: int = 1) -> Array[PlayerMatchData]:
 	var players: Array[PlayerMatchData] = []
 	_attr_cache.clear()
@@ -209,7 +224,7 @@ func _append_team_players(
 			match_player.player_id = source_player.id
 			match_player.team_id = team_id
 			match_player.shirt_number = source_player.shirt_number
-			match_player.role_group = _role_group(tactical_slot.position_code)
+			match_player.role_group = PlayerSteer.role_group_for_code(tactical_slot.position_code)
 			match_player.stamina = (
 				float(source_player.outfield_attrs.stamina)
 				if match_player.role_group != "GK"
@@ -297,16 +312,6 @@ func _precedes(first: PlayerMatchData, second: PlayerMatchData, config: MatchCon
 		first_index < second_index
 		or (first_index == second_index and first.player_id < second.player_id)
 	)
-
-
-func _role_group(position_code: String) -> String:
-	if position_code == "GK":
-		return "GK"
-	if position_code in ["CB", "FB", "DEF"]:
-		return "DEF"
-	if position_code in ["ST", "CF", "FWD"]:
-		return "FWD"
-	return "MID"
 
 
 func _separation_vector(

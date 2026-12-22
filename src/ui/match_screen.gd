@@ -11,12 +11,20 @@ signal return_to_tactics_requested(session: MatchSessionData)
 const SPEED_STEPS: Array[float] = [0.0, 1.0, 2.0, 3.0, 4.0]
 const GOAL_BANNER_SECONDS: float = 3.0
 
+var save_root_dir: String = "user://"
+
 var _registry: DataRegistry = null
 var _config: MatchConfigData = null
 var _session: MatchSessionData = null
 var _pending_config: MatchConfigData = null
 var _current_speed_index: int = 1
+var _pre_drawer_speed_index: int = 1
+var _drawer_open: bool = false
 var _goal_banner_timer: float = 0.0
+var _set_piece_counts: Dictionary = {}
+var _used_home_bench_ids: Dictionary = {}
+var _saved_report_ids: Dictionary = {}
+var _fulltime_ratings_rendered: bool = false
 
 var _match_runner: MatchRunner = null
 var _pitch_view: PitchView = null
@@ -29,9 +37,11 @@ var _home_score_label: Label = null
 var _away_score_label: Label = null
 var _clock_label: Label = null
 var _phase_label: Label = null
+var _stats_chip_button: ActionButton = null
 var _goal_banner: Label = null
 var _speed_buttons: Array[ActionButton] = []
 var _pause_button: ActionButton = null
+var _tactics_drawer_button: ActionButton = null
 var _swap_button: ActionButton = null
 var _back_button: ActionButton = null
 var _back_fulltime_button: ActionButton = null
@@ -40,12 +50,17 @@ var _randomize_button: ActionButton = null
 var _restart_button: ActionButton = null
 var _halftime_overlay: Control = null
 var _halftime_continue: ActionButton = null
+var _halftime_tactics_button: ActionButton = null
 var _fulltime_overlay: Control = null
 var _fulltime_title: Label = null
 var _fulltime_score: Label = null
 var _fulltime_stats: Label = null
+var _fulltime_ratings_box: VBoxContainer = null
+var _save_report_button: ActionButton = null
+var _save_report_status: Label = null
 var _replay_button: ActionButton = null
 var _new_match_button: ActionButton = null
+var _drawer: MatchDrawer = null
 
 
 func _ready() -> void:
@@ -84,6 +99,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _drawer_open:
+		return
 	if event.is_action_pressed("match_toggle_pause"):
 		_on_pause_pressed()
 		get_viewport().set_input_as_handled()
@@ -121,6 +138,7 @@ func _build_ui() -> void:
 	_build_scoreboard()
 	_build_match_bar()
 	_build_overlays()
+	_build_drawer()
 
 
 func _build_scoreboard() -> void:
@@ -174,6 +192,12 @@ func _build_scoreboard() -> void:
 	_away_badge.custom_minimum_size = Vector2(14.0, 14.0)
 	row.add_child(_away_badge)
 
+	_stats_chip_button = _make_button("Stats")
+	_stats_chip_button.name = "StatsChipButton"
+	_stats_chip_button.variant = ActionButton.Variant.GHOST
+	_stats_chip_button.pressed.connect(_open_drawer.bind("stats"))
+	row.add_child(_stats_chip_button)
+
 	var banner_bar: CenterContainer = CenterContainer.new()
 	banner_bar.name = "GoalBannerBar"
 	banner_bar.set_anchors_preset(Control.PRESET_CENTER)
@@ -217,7 +241,12 @@ func _build_match_bar() -> void:
 
 	row.add_child(VSeparator.new())
 
-	_back_button = _make_button("Tactics")
+	_tactics_drawer_button = _make_button("Tactics")
+	_tactics_drawer_button.name = "TacticsDrawerButton"
+	_tactics_drawer_button.pressed.connect(_open_drawer.bind("tactics"))
+	row.add_child(_tactics_drawer_button)
+
+	_back_button = _make_button("Squad")
 	_back_button.name = "BackToTacticsButton"
 	_back_button.visible = false
 	_back_button.pressed.connect(_on_back_to_tactics_pressed)
@@ -250,8 +279,18 @@ func _build_overlays() -> void:
 		_halftime_overlay.get_node("Center/Panel/Margin/VBox/ContinueButton") as ActionButton
 	)
 	_halftime_continue.pressed.connect(_on_halftime_continue_pressed)
+	_halftime_tactics_button = _make_button("Tactics / Subs")
+	_halftime_tactics_button.name = "HalftimeTacticsButton"
+	_halftime_tactics_button.variant = ActionButton.Variant.SECONDARY
+	_halftime_tactics_button.pressed.connect(_open_drawer.bind("tactics"))
+	var halftime_vbox: VBoxContainer = (
+		_halftime_overlay.get_node("Center/Panel/Margin/VBox") as VBoxContainer
+	)
+	halftime_vbox.add_child(_halftime_tactics_button)
 
 	_fulltime_overlay = _make_overlay("FULL TIME", "Full Time")
+	var fulltime_panel: PanelCard = _fulltime_overlay.get_node("Center/Panel") as PanelCard
+	fulltime_panel.custom_minimum_size = Vector2(680.0, 0.0)
 	_fulltime_title = _fulltime_overlay.get_node("Center/Panel/Margin/VBox/TitleLabel") as Label
 	_fulltime_score = _fulltime_overlay.get_node("Center/Panel/Margin/VBox/ScoreLabel") as Label
 	_fulltime_stats = _fulltime_overlay.get_node("Center/Panel/Margin/VBox/StatsLabel") as Label
@@ -264,13 +303,35 @@ func _build_overlays() -> void:
 	)
 	_new_match_button.pressed.connect(_on_randomize_pressed)
 
+	var fulltime_vbox: VBoxContainer = (
+		_fulltime_overlay.get_node("Center/Panel/Margin/VBox") as VBoxContainer
+	)
+	var ratings_scroll: ScrollContainer = ScrollContainer.new()
+	ratings_scroll.name = "FulltimeRatingsScroll"
+	ratings_scroll.custom_minimum_size = Vector2(620.0, 220.0)
+	ratings_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	fulltime_vbox.add_child(ratings_scroll)
+	_fulltime_ratings_box = VBoxContainer.new()
+	_fulltime_ratings_box.name = "FulltimeRatingsBox"
+	_fulltime_ratings_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_fulltime_ratings_box.add_theme_constant_override("separation", UiTokens.SPACE_1)
+	ratings_scroll.add_child(_fulltime_ratings_box)
+
+	_save_report_button = _make_button("Save Report")
+	_save_report_button.name = "SaveReportButton"
+	_save_report_button.pressed.connect(_on_save_report_pressed)
+	fulltime_vbox.add_child(_save_report_button)
+
+	_save_report_status = _make_label(UiTokens.FONT_XS)
+	_save_report_status.name = "SaveReportStatusLabel"
+	_save_report_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_save_report_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	fulltime_vbox.add_child(_save_report_status)
+
 	_back_fulltime_button = _make_button("Back to Tactics")
 	_back_fulltime_button.name = "BackToTacticsFulltimeButton"
 	_back_fulltime_button.visible = false
 	_back_fulltime_button.pressed.connect(_on_back_to_tactics_pressed)
-	var fulltime_vbox: VBoxContainer = (
-		_fulltime_overlay.get_node("Center/Panel/Margin/VBox") as VBoxContainer
-	)
 	fulltime_vbox.add_child(_back_fulltime_button)
 
 	# Halftime overlay shows only its Continue button.
@@ -445,13 +506,10 @@ func _start_match(seed: int) -> void:
 		return
 	var home_index: int = _club_index(clubs)
 	var away_index: int = (home_index + 1) % clubs.size()
-	_config = _build_config(clubs[home_index], clubs[away_index], seed)
-	if _config == null:
+	var config: MatchConfigData = _build_config(clubs[home_index], clubs[away_index], seed)
+	if config == null:
 		return
-	_seed_input.text = str(seed)
-	_match_runner.start_match(_config)
-	_set_session_controls_visible()
-	_set_speed_index(1)
+	_launch_config(config)
 
 
 func _start_session_match(seed: int) -> void:
@@ -485,6 +543,12 @@ func _start_session_match(seed: int) -> void:
 
 func _launch_config(config: MatchConfigData) -> void:
 	_config = config
+	_set_piece_counts.clear()
+	_used_home_bench_ids.clear()
+	_fulltime_ratings_rendered = false
+	_reset_save_report_state()
+	if _drawer != null and _drawer_open:
+		_close_drawer()
 	_seed_input.text = str(config.master_seed)
 	if _session != null:
 		_session.master_seed = config.master_seed
@@ -541,10 +605,9 @@ func _on_swap_club_pressed() -> void:
 	var home_index: int = _club_index(clubs)
 	var new_home: ClubData = clubs[(home_index + 1) % clubs.size()]
 	var new_away: ClubData = clubs[home_index]
-	_config = _build_config(new_home, new_away, _config.master_seed)
-	if _config != null:
-		_match_runner.start_match(_config)
-		_set_speed_index(_current_speed_index)
+	var new_config: MatchConfigData = _build_config(new_home, new_away, _config.master_seed)
+	if new_config != null:
+		_launch_config(new_config)
 
 
 func _on_restart_pressed() -> void:
@@ -581,10 +644,22 @@ func _on_state_updated(state: MatchStateData) -> void:
 	_clock_label.text = _format_clock(state.clock_seconds)
 	_phase_label.text = _phase_text(state.phase)
 	_update_overlays(state)
+	if _drawer != null and _drawer_open:
+		_refresh_drawer_subs()
+		_drawer.refresh_stats(state, _config, _set_piece_counts)
 
 
 func _on_event_emitted(event: MatchEventData) -> void:
-	if event == null or event.event_type != "goal":
+	if event == null:
+		return
+	if event.event_type in ["corner", "throw_in", "goal_kick"] and _config != null:
+		var side: String = "home" if event.team_id == _config.home_club_id else "away"
+		var key: String = "%s_%s" % [side, event.event_type]
+		_set_piece_counts[key] = int(_set_piece_counts.get(key, 0)) + 1
+	elif event.event_type == "substitution" and _config != null:
+		if event.team_id == _config.home_club_id and not event.primary_player_id.is_empty():
+			_used_home_bench_ids[event.primary_player_id] = true
+	if event.event_type != "goal":
 		return
 	var scorer_name: String = _player_display_name(event.primary_player_id)
 	_goal_banner.text = "GOAL! %s" % scorer_name
@@ -610,6 +685,11 @@ func _update_overlays(state: MatchStateData) -> void:
 	if state.phase == "full_time":
 		_fulltime_score.text = "%d - %d" % [state.home_score, state.away_score]
 		_fulltime_stats.text = _format_fulltime_stats(state)
+		if not _fulltime_ratings_rendered:
+			_refresh_fulltime_ratings(state)
+			_fulltime_ratings_rendered = true
+	else:
+		_fulltime_ratings_rendered = false
 
 
 func _format_clock(clock_seconds: float) -> String:
@@ -642,7 +722,10 @@ func _format_fulltime_stats(state: MatchStateData) -> String:
 		(
 			"Possession  %d%% - %d%%\n"
 			+ "Shots       %d (%d on target) - %d (%d on target)\n"
-			+ "Passes      %d - %d"
+			+ "Passes      %d (%d comp) - %d (%d comp)\n"
+			+ "Tackles     %d - %d  |  Saves  %d - %d\n"
+			+ "Subs Used   %d - %d  |  Corners  %d - %d\n"
+			+ "Throw-ins   %d - %d  |  Goal Kicks  %d - %d"
 		)
 		% [
 			int(home_stats.possession_percent),
@@ -652,6 +735,178 @@ func _format_fulltime_stats(state: MatchStateData) -> String:
 			away_stats.shots,
 			away_stats.shots_on_target,
 			home_stats.passes,
+			home_stats.passes_completed,
 			away_stats.passes,
+			away_stats.passes_completed,
+			home_stats.tackles,
+			away_stats.tackles,
+			home_stats.saves,
+			away_stats.saves,
+			state.subs_used_home,
+			state.subs_used_away,
+			int(_set_piece_counts.get("home_corner", 0)),
+			int(_set_piece_counts.get("away_corner", 0)),
+			int(_set_piece_counts.get("home_throw_in", 0)),
+			int(_set_piece_counts.get("away_throw_in", 0)),
+			int(_set_piece_counts.get("home_goal_kick", 0)),
+			int(_set_piece_counts.get("away_goal_kick", 0)),
 		]
 	)
+
+
+func _build_drawer() -> void:
+	_drawer = MatchDrawer.new()
+	_drawer.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	_drawer.offset_left = -460.0
+	_drawer.closed_requested.connect(_close_drawer)
+	_drawer.tactics_apply_requested.connect(_on_drawer_tactics_apply)
+	_drawer.sub_queue_requested.connect(_on_drawer_sub_queue)
+	_drawer.sub_cancel_requested.connect(_on_drawer_sub_cancel)
+	add_child(_drawer)
+
+
+func _open_drawer(tab_name: String) -> void:
+	if _match_runner == null or _config == null:
+		return
+	if not _drawer_open:
+		_pre_drawer_speed_index = _current_speed_index
+		_set_speed_index(0)
+		_drawer_open = true
+		_set_speed_controls_locked(true)
+		var formations: Array[FormationData] = []
+		for formation_id: Variant in _registry.formations:
+			formations.append(_registry.formations[formation_id])
+		_drawer.bind_tactics_draft(
+			_config.home_club, _match_runner.get_active_setup("home"), formations
+		)
+	_refresh_drawer_subs()
+	_drawer.refresh_stats(_match_runner.get_match_state(), _config, _set_piece_counts)
+	_drawer.open_tab(tab_name)
+
+
+func _close_drawer() -> void:
+	if _drawer != null:
+		_drawer.close_drawer()
+	_drawer_open = false
+	_set_speed_controls_locked(false)
+	_set_speed_index(_pre_drawer_speed_index)
+
+
+func _set_speed_controls_locked(locked: bool) -> void:
+	if _pause_button != null:
+		_pause_button.disabled = locked
+	for button: ActionButton in _speed_buttons:
+		button.disabled = locked
+
+
+func _on_drawer_tactics_apply(setup: TacticalSetupData, formation: FormationData) -> void:
+	if _match_runner == null:
+		return
+	var cmd: TacticalChangeCommand = TacticalChangeCommand.new()
+	cmd.team_id = "home"
+	cmd.new_setup = setup
+	var errors: Array[String] = _match_runner.apply_tactical_change(cmd, formation)
+	if errors.is_empty():
+		_close_drawer()
+	else:
+		_drawer.show_tactics_errors(errors)
+
+
+func _on_drawer_sub_queue(out_player_id: String, in_player_id: String) -> void:
+	if _match_runner == null:
+		return
+	var cmd: SubstitutionCommand = SubstitutionCommand.new()
+	cmd.team_id = "home"
+	cmd.out_player_id = out_player_id
+	cmd.in_player_id = in_player_id
+	var errors: Array[String] = _match_runner.queue_substitution(cmd)
+	if not errors.is_empty():
+		_drawer.show_subs_errors(errors)
+
+
+func _on_drawer_sub_cancel(out_player_id: String) -> void:
+	if _match_runner == null:
+		return
+	_match_runner.cancel_pending_substitution("home", out_player_id)
+
+
+func _refresh_drawer_subs() -> void:
+	if _drawer == null or _match_runner == null:
+		return
+	_drawer.refresh_subs(
+		_match_runner.get_match_state(),
+		_config,
+		_match_runner.get_active_setup("home"),
+		_used_home_bench_ids
+	)
+
+
+func _refresh_fulltime_ratings(state: MatchStateData) -> void:
+	if _fulltime_ratings_box == null or state == null or _config == null:
+		return
+	for child: Node in _fulltime_ratings_box.get_children():
+		_fulltime_ratings_box.remove_child(child)
+		child.queue_free()
+	var header: Label = _make_label(UiTokens.FONT_XS)
+	header.text = "Player | Min | G | A | Pass | Sh | Tkl | Sv | Rtg"
+	header.add_theme_color_override("font_color", UiTokens.ACCENT_GOLD)
+	_fulltime_ratings_box.add_child(header)
+	for club_id: String in [_config.home_club_id, _config.away_club_id]:
+		var team_label: Label = _make_label(UiTokens.FONT_XS)
+		team_label.text = (
+			_config.home_club.name if club_id == _config.home_club_id else _config.away_club.name
+		)
+		team_label.add_theme_color_override("font_color", UiTokens.TEXT_PRIMARY)
+		_fulltime_ratings_box.add_child(team_label)
+		for summary: PlayerMatchSummaryData in state.player_summaries:
+			if summary.team_id != club_id or summary.minutes_played <= 0.0:
+				continue
+			var row_label: Label = _make_label(UiTokens.FONT_XS)
+			row_label.text = (
+				"%s | %d | %d | %d | %d/%d | %d | %d | %d | %.1f"
+				% [
+					_player_display_name(summary.player_id),
+					int(roundf(summary.minutes_played)),
+					summary.goals,
+					summary.assists,
+					summary.passes_completed,
+					summary.passes_attempted,
+					summary.shots,
+					summary.tackles,
+					summary.saves,
+					summary.rating,
+				]
+			)
+			row_label.add_theme_color_override("font_color", UiTokens.TEXT_MUTED)
+			_fulltime_ratings_box.add_child(row_label)
+
+
+func _reset_save_report_state() -> void:
+	if _save_report_button != null:
+		var match_id: String = _config.match_id if _config != null else ""
+		var already_saved: bool = not match_id.is_empty() and _saved_report_ids.has(match_id)
+		_save_report_button.disabled = already_saved
+		_save_report_button.text = "Saved" if already_saved else "Save Report"
+	if _save_report_status != null:
+		_save_report_status.text = ""
+
+
+func _on_save_report_pressed() -> void:
+	if _match_runner == null:
+		return
+	var report: MatchReportData = _match_runner.build_match_report()
+	if report == null or report.match_id.is_empty() or _saved_report_ids.has(report.match_id):
+		return
+	report.played_at_utc = Time.get_datetime_string_from_system(true, true)
+	var repo: SaveRepository = SaveRepository.new()
+	repo.init(save_root_dir)
+	var result: SaveResultData = repo.save_match_report(report)
+	if result.ok:
+		_saved_report_ids[report.match_id] = true
+		_save_report_button.disabled = true
+		_save_report_button.text = "Saved"
+		_save_report_status.add_theme_color_override("font_color", UiTokens.TEXT_MUTED)
+		_save_report_status.text = "Saved report: %s" % result.saved_path
+	else:
+		_save_report_status.add_theme_color_override("font_color", UiTokens.STATE_DANGER)
+		_save_report_status.text = "; ".join(result.errors)
